@@ -1,30 +1,56 @@
+<div align="center">
+
 # Sparticles
-### javascript particles in canvas
 
-#### https://sparticlesjs.dev
+<p>
+  <a href="https://github.com/simeydotme/sparticles/releases">
+    <img src="https://img.shields.io/github/package-json/v/simeydotme/sparticles/master?label=&color=%235e73e7&logo=github" alt="Code version">
+  </a>
+  <a href="https://www.npmjs.com/package/sparticles">
+    <img src="https://img.shields.io/npm/v/sparticles?color=%235e73e7&logo=npm&label=" alt="npm version">
+    <img src="https://img.shields.io/npm/dm/sparticles?label=&color=%235e73e7" alt="npm downloads / month">
+  </a>
+  <a href="https://sparticlesjs.dev">
+    <img src="https://img.shields.io/badge/demo-sparticlesjs.dev-%235e73e7" alt="Demo site">
+  </a>
+</p>
 
-**Lightweight, _High Performance_ Particles in Canvas.**  
-<sup>For those occasions when you ***👏 just 👏 gotta 👏 have 👏*** sparkles, 
-snow, or stars on your homepage!</sup>  
+Lightweight, high-performance particles in canvas.  
+For those occasions when you just _gotta_ have sparkles, snow, or stars.
 
-![Image of little coloured stars known as "Sparticles" running at 120fps](example/example.gif)
+<a href="#vanilla" title="Vanilla JS"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" alt="HTML"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" alt="JavaScript"></a>
+<a href="#jquery" title="jQuery"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jquery/jquery-original.svg" alt="jQuery"></a>
+<a href="#app--bundler" title="npm / bundler"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" alt="Node.js"></a>
+<a href="#framework-usage-svelte-5-react-vue" title="Svelte 5"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/svelte/svelte-original.svg" alt="Svelte"></a>
+<a href="#framework-usage-svelte-5-react-vue" title="React"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React"></a>
+<a href="#framework-usage-svelte-5-react-vue" title="Vue"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg" alt="Vue"></a>
 
+<br>
+<br>
 
----
+<a href="https://sparticlesjs.dev/" target="_blank" rel="noopener noreferrer">
+  <img src="example/example.gif" alt="Coloured star particles running at 120fps" width="520">
+</a>
+
+</div>
+
+## Docs
 
 - [installation](#installation)
 - [framework usage (Svelte 5, React, Vue)](#framework-usage-svelte-5-react-vue)
 - [parameters](#parameters)
 - [options](#options)
+- [motion](#motion)
+- [plugins](#plugins)
+- [writing a plugin](PLUGINS.md)
 - [methods](#methods)
 - [styling](#styling)
   - [placing in the page's background](#placing-the-sparticles-in-the-page-s-background)
   - [fading out at the edges](#fading-particles-at-the-edges-radial-gradient-mask)
 - [performance](#performance)
 - [why?](#why-sparticles-)
+- [demo](https://sparticlesjs.dev)
 
----
-  
 
 # installation
 
@@ -245,6 +271,8 @@ by running the `Sparticles()` constructor;
 let mySparticles = new Sparticles();
 ```
 
+There are optional [plugins](#plugins) for heavier / non-standard features. Import (or load) the ones you want and register them with `Sparticles.use()` before `new Sparticles`. Skip them and the base constructor above is all you need.
+
 # parameters
 
 When initialising the Sparticles instance there are some parameters that can be supplied.
@@ -284,38 +312,41 @@ let mySparticles = new Sparticles({ color: "red" }, 400, 300);
 
 A brief look at all the options, with more details below.
 
-| option                                    | type             | default       | description                                                                                  |
-| ----------------------------------------- | ---------------- | ------------- | -------------------------------------------------------------------------------------------- |
-| **[composition](#composition)**           | `String`         | `source-over` | canvas `globalCompositeOperation` value for particles                                          |
-| **[count](#count)**                       | `Number`         | `50`          | number of particles on the canvas simultaneously                                             |
-| **[speed](#speed)**                       | `Number`         | `10`          | default velocity of every particle                                                           |
-| **[parallax](#parallax)**                 | `Number`         | `0`           | strength of size-based speed variation 0–100 (0 = off; smaller slower, larger faster)        |
-| **[direction](#direction)**               | `Number`         | `180`         | default direction in degrees (0 = ↑, 180 = ↓); ignored when `spawnFromPoint` is true          |
-| **[xVariance](#xVariance)**               | `Number`         | `2`           | random deviation of particles on x-axis from default direction                               |
-| **[yVariance](#yVariance)**               | `Number`         | `2`           | random deviation of particles on y-axis from default direction                               |
-| **[rotate](#rotate)**                     | `Boolean`        | `true`        | can particles rotate                                                                         |
-| **[rotation](#rotation)**                 | `Number`         | `1`           | default rotational speed for every particle                                                  |
-| **[alphaSpeed](#alphaSpeed)**             | `Number`         | `10`          | rate of change in alpha over time                                                            |
-| **[alphaVariance](#alphaVariance)**       | `Number`         | `1`           | random deviation of alpha change                                                             |
-| **[minAlpha](#minAlpha)**                 | `Number`         | `0`           | minumum alpha value of every particle                                                        |
-| **[maxAlpha](#maxAlpha)**                 | `Number`         | `1`           | maximum alpha value of every particle                                                        |
-| **[minSize](#minSize)**                   | `Number`         | `1`           | minimum size of every particle                                                               |
-| **[maxSize](#maxSize)**                   | `Number`         | `10`          | maximum size of every particle                                                               |
-| **[bounce](#bounce)**                     | `Boolean`        | `false`       | should the particles bounce off edge of canvas                                               |
-| **[drift](#drift)**                       | `Number`         | `1`           | side-to-side drift perpendicular to each particle’s direction of travel                    |
-| **[glow](#glow)**                         | `Number`         | `0`           | the glow effect size of each particle                                                        |
-| **[twinkle](#twinkle)**                   | `Boolean`        | `false`       | particles to exhibit an alternative alpha transition as "twinkling"                          |
-| **[style](#style)**                       | `String`         | `fill`        | fill style of particles (one of; `fill`, `stroke` or `both`)                                 |
-| **[shape](#shape)**                       | `String`/`Array` | `circle`      | shape of particles (any of; circle, square, triangle, diamond, line, image) or "random"      |
-| **[color](#color)**                       | `String`/`Array` | `random`      | css color as string, or array of color strings (can also be `random`)                        |
-| **[randomColor](#randomColor)**           | `Function`       | `randomHsl()` | function for returning a random color when the color is set as `random`                      |
-| **[randomColorCount](#randomColorCount)** | `Number`         | `3`           | number of random colours when the color is set as `random`                                   |
-| **[spawnFromPoint](#spawnFromPoint)**     | `Boolean`        | `false`       | when `true`, particles spawn from configured points and move radially outward                   |
-| **[spawnFromCenter](#spawnFromCenter)**   | `Boolean`        | `false`       | alias of `spawnFromPoint`                                                                       |
-| **[spawnArea](#spawnArea)**               | `Number`         | `20`          | spawn circle diameter as % of canvas width (0–90) when `spawnFromPoint` is true               |
-| **[spawnLocations](#spawnLocations)**     | `Array<Array<Number>>` | `[[50,50]]` | array of [x,y] spawn origins as % of canvas width/height (each clamped 0..100)                  |
-| **[staggerSpawn](#staggerSpawn)**         | `Number`         | `0`           | when `> 0` and `spawnFromPoint`, staggers initial spawns over this many seconds        |
-| **[imageUrl](#imageUrl)**                 | `String`/`Array` |               | if shape is `image`, define an image url (can be data-uri, **should be square (1:1 ratio)**) |
+| option                                    | type                   | default       | description                                                                                  |
+| ----------------------------------------- | ---------------------- | ------------- | -------------------------------------------------------------------------------------------- |
+| **[composition](#composition)**           | `String`               | `source-over` | canvas `globalCompositeOperation` value for particles                                        |
+| **[trails](#trails)**                     | `Boolean`              | `false`       | leave a streak behind each particle                                                          |
+| **[trailOpacity](#trailopacity)**         | `Number`               | `0.08`        | how quickly that streak fades, `0 - 1`                                                       |
+| **[count](#count)**                       | `Number`               | `50`          | number of particles on the canvas simultaneously                                             |
+| **[speed](#speed)**                       | `Number`               | `10`          | default velocity of every particle                                                           |
+| **[parallax](#parallax)**                 | `Number`               | `0`           | strength of size-based speed variation 0–100 (0 = off; smaller slower, larger faster)        |
+| **[direction](#direction)**               | `Number`               | `180`         | default direction in degrees (0 = ↑, 180 = ↓); ignored when `spawnFromPoint` is true         |
+| **[xVariance](#xVariance)**               | `Number`               | `2`           | random deviation of particles on x-axis from default direction                               |
+| **[yVariance](#yVariance)**               | `Number`               | `2`           | random deviation of particles on y-axis from default direction                               |
+| **[rotate](#rotate)**                     | `Boolean`              | `true`        | can particles rotate                                                                         |
+| **[align](#align)**                       | `Boolean`              | `false`       | orient particles along their path of travel; overrides `rotate`                              |
+| **[rotation](#rotation)**                 | `Number`               | `1`           | default rotational speed for every particle                                                  |
+| **[alphaSpeed](#alphaSpeed)**             | `Number`               | `10`          | rate of change in alpha over time                                                            |
+| **[alphaVariance](#alphaVariance)**       | `Number`               | `1`           | random deviation of alpha change                                                             |
+| **[minAlpha](#minAlpha)**                 | `Number`               | `0`           | minumum alpha value of every particle                                                        |
+| **[maxAlpha](#maxAlpha)**                 | `Number`               | `1`           | maximum alpha value of every particle                                                        |
+| **[minSize](#minSize)**                   | `Number`               | `1`           | minimum size of every particle                                                               |
+| **[maxSize](#maxSize)**                   | `Number`               | `10`          | maximum size of every particle                                                               |
+| **[bounce](#bounce)**                     | `Boolean`              | `false`       | should the particles bounce off edge of canvas                                               |
+| **[drift](#drift)**                       | `Number`               | `1`           | side-to-side drift perpendicular to each particle’s direction of travel                      |
+| **[glow](#glow)**                         | `Number`               | `0`           | the glow effect size of each particle                                                        |
+| **[twinkle](#twinkle)**                   | `Boolean`              | `false`       | particles to exhibit an alternative alpha transition as "twinkling"                          |
+| **[style](#style)**                       | `String`               | `fill`        | fill style of particles (one of; `fill`, `stroke` or `both`)                                 |
+| **[shape](#shape)**                       | `String`/`Array`       | `circle`      | shape of particles (any of; circle, square, triangle, diamond, line, image) or "random"      |
+| **[color](#color)**                       | `String`/`Array`       | `random`      | css color as string, or array of color strings (can also be `random`)                        |
+| **[randomColor](#randomColor)**           | `Function`             | `randomHsl()` | function for returning a random color when the color is set as `random`                      |
+| **[randomColorCount](#randomColorCount)** | `Number`               | `3`           | number of random colours when the color is set as `random`                                   |
+| **[spawnFromPoint](#spawnFromPoint)**     | `Boolean`              | `false`       | when `true`, particles spawn from configured points and move radially outward                |
+| **[spawnFromCenter](#spawnFromCenter)**   | `Boolean`              | `false`       | alias of `spawnFromPoint`                                                                    |
+| **[spawnArea](#spawnArea)**               | `Number`               | `20`          | spawn circle diameter as % of canvas width (0–90) when `spawnFromPoint` is true              |
+| **[spawnLocations](#spawnLocations)**     | `Array<Array<Number>>` | `[[50,50]]`   | array of [x,y] spawn origins as % of canvas width/height (each clamped 0..100)               |
+| **[staggerSpawn](#staggerSpawn)**         | `Number`               | `0`           | when `> 0` and `spawnFromPoint`, staggers initial spawns over this many seconds              |
+| **[imageUrl](#imageUrl)**                 | `String`/`Array`       |               | if shape is `image`, define an image url (can be data-uri, **should be square (1:1 ratio)**) |
 
 ---
 
@@ -330,6 +361,27 @@ other than the default value (`source-over`), and will ultimately degrade perfor
 
 Will accept [any of the values that are provided as part of the Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
 
+## `trails`
+- Type: `Boolean`
+- Default: `false`
+
+Off by default. Turn it on and each particle leaves a streak. The page behind the canvas shows through as the streak fades. Length stays about the same at 60fps and 120fps. It costs a bit extra, so leave it off if you don't need it. On a phone, use fewer particles.
+
+## `trailOpacity`
+- Type: `Number`
+- Default: `0.08`
+- Range: `0 - 1`
+
+How quickly the streak fades, while [trails](#trails) is on.
+
+- `0` keeps the streak indefinitely.
+- `0.01` is a long one.
+- `0.08` (the default) is a short streak at `speed` `10`.
+- `0.2` is brief.
+- `1` is no trail (you should probably turn it off).
+
+Ignored while `trails` is off.
+
 ## `count`
 - Type: `Number`
 - Default: `50`
@@ -337,6 +389,8 @@ Will accept [any of the values that are provided as part of the Canvas API](http
 
 Simply the number of particles drawn to the screen.  
 Values over `500` may begin to degrade performance.
+
+With [pulse](#pulse) on, `count` is the number of particles in each pulse, and the size of the pool. Lower it. A pulse can only emit a particle that has already left the canvas.
 
 ## `speed`
 - Type: `Number`
@@ -386,6 +440,14 @@ Can be used in conjunction with `speed: 0;` to make particles which float random
 - Default: `true`
 
 Toggle whether the particles are allowed to spin about their axis.
+
+Ignored while [align](#align) is on.
+
+## `align`
+- Type: `Boolean`
+- Default: `false`
+
+Orient each particle along its path of travel, instead of spinning it. This overrides [rotate](#rotate). The heading follows the particle's real movement: `direction`, [drift](#drift), a bounce, and any plugin that changes velocity (chaos, flow field). Circles are left unrotated because a heading would not show.
 
 ## `rotation`
 - Type: `Number`
@@ -461,20 +523,20 @@ also possible to randomize the style by choosing `"both"`
 - Default: `false`
 
 Determine if particles should bounce off the boundaries of the canvas instead of resetting to the opposite side.
-This is best used with `speed: 0;` and a high value for `[x/yVariance]` to create a chaotic effect.
+This is best used with `speed: 0;` and a high value for `[x/yVariance]` to create a chaotic effect. A bounce reflects only the velocity still heading into the edge. Chaos follows that new heading, so the two can be on together.
 
 ## `drift`
 - Type: `Number`
 - Default: `1`
 - Range: `1 - 20`
 
-How much each particle will “drift” side-to-side as it moves, giving a floaty or wind-blown effect (e.g. snow, leaves). Drift is applied **perpendicular to the particle’s direction of travel** for every particle, and only when `speed > 0`. Values are proportional to `speed` and may require fine-tuning.
+How much each particle will “drift” side-to-side as it moves, giving a floaty or wind-blown effect (e.g. snow, leaves). Drift is applied **perpendicular to the particle’s direction of travel** for every particle, and only when `speed > 0`. Values are proportional to `speed` and may require fine-tuning. See [motion](#motion) for how this differs from chaos and the flow field, and for a starting value.
 
 ## `spawnFromPoint`
 - Type: `Boolean`
 - Default: `false`
 
-When `true`, particles spawn at a random position inside a circle centered around one of the configured [spawnLocations](#spawnLocations), then move **radially outward**. The global [direction](#direction) option is ignored; each particle’s direction is set by its spawn position. Other options (speed, parallax, variance, rotation, drift, bounce, etc.) still apply. Drift is applied perpendicular to the direction of travel. Particles start at 0 opacity and fade in to their initial alpha as they move away, using each particle’s alpha delta for the fade-in rate.
+When `true`, particles spawn at a random position inside a circle centered around one of the configured [spawnLocations](#spawnLocations), then move **radially outward**. The global [direction](#direction) option is ignored; each particle’s direction is set by its spawn position. Chaos wanders around that outward heading, and the flow field does not run in this mode. Other options (speed, parallax, variance, rotation, drift, bounce, etc.) still apply. Drift is applied perpendicular to the direction of travel. Particles start at 0 opacity and fade in to their initial alpha as they move away, using each particle’s alpha delta for the fade-in rate.
 
 ## `spawnFromCenter`
 - Type: `Boolean`
@@ -587,6 +649,106 @@ will be assigned a random image as it's shape from the array.
 
 - ℹ `imageUrl` only has an effect [if a `shape` in the array is; `"image"`](#shape).
 - ℹ `imageUrl` can accept **svg**, but the `<svg>` root needs a width/height. [(see issue)](https://github.com/simeydotme/sparticles/issues/2);
+
+# motion
+
+`speed` and [direction](#direction) are the heading. Drift, chaos, and the flow field change how that heading feels. They are three different motions, and you can stack them.
+
+### Drift is a sideways sway
+
+[drift](#drift) is in the base script. Every particle rocks side to side on a regular wave, perpendicular to the way it is travelling. They share the `drift` setting, but each one has its own timing and a slightly different amount, so they don't sway in step. It reads as drawn motion, the way snow and leaves are often animated, not as real air or water.
+
+Use it for falling snow, rising bubbles, leaves in a light wind. It only runs when `speed` is above `0`.
+
+Start at `drift: 1` with `speed` around `10`. That is a small, regular side step, which is the usual snow setting. Move toward `20` when the sway should read on its own. The step shrinks as `speed` goes up, so raise `drift` when you raise `speed`. The range stops at `20`; if the weave disappears on a fast particle, lower `speed` instead.
+
+### Chaos
+
+[chaos](#chaos) is a plugin. It nudges each particle's speed and direction on its own, so the paths feel less regular than the [drift](#drift) wave. Use it when you want the motion to feel more natural: smoke, sparks, dust, a crowd that shouldn't bob in time.
+
+`0` is off. Start at `chaos: 35` if you still want a heading. `60` to `70` lets paths roam, and they still leave the edge when bounce is on. With a flow field, stay near `25` so the current stays readable. With [spawnFromPoint](#spawnFromPoint), the wander follows the outward heading and `direction` is ignored. It works well with [pulse](#pulse). Each burst leaves a little uneven.
+
+### The flow field
+
+[flowField](#flowfield) is a plugin. One shared noise field pushes nearby particles together, like a breeze or a river. They bend on the same force, with the flow or across it.
+
+They still travel in [direction](#direction). Start with `flowAdherence: 40` for a light bend. `70` and you can see the curves. Each new instance is a different breeze. It needs that shared direction, so leave it off with [spawnFromPoint](#spawnFromPoint) or [pulse](#pulse). Bounce stays off while it is on.
+
+### Putting them together
+
+| you want                              | start here                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| snow, bubbles, a light sway           | `drift: 1`, `speed: 10`. Toward `20` if the sway should read on its own |
+| sparks or smoke from a point          | `spawnFromPoint: true`, `chaos: 35`–`60`                                |
+| one current along a heading           | `flowField: true`, `flowAdherence: 40`, a `direction`                   |
+| a current where a few particles stray | `flowAdherence: 40`, `chaos: 25`                                        |
+| sway plus unruly paths                | `drift: 8`, `chaos: 35`                                                 |
+
+With a flow field on, chaos is the particle that strays. Drift is still the sideways sway.
+
+# plugins
+
+Pulse, chaos, and the flow field are not in the base script. Import the one you want and register it before creating an instance. The base bundle stays the same if you never do. [Motion](#motion) is how chaos and the flow field feel next to drift.
+
+To write your own, see [PLUGINS.md](PLUGINS.md) for the register API, hooks, and a small example.
+
+```js
+import Sparticles from "sparticles";
+import pulse from "sparticles/pulse";
+import chaos from "sparticles/chaos";
+import flowField from "sparticles/flow-field";
+
+Sparticles.use(pulse);
+Sparticles.use(chaos);
+Sparticles.use(flowField);
+
+new Sparticles(node, {
+  chaos: 25,
+  flowField: true,
+  flowAdherence: 40,
+});
+```
+
+On a plain script page, load `dist/sparticles.js` first, then `dist/pulse.js`, `dist/chaos.js`, and/or `dist/flow-field.js`. Those files register themselves on the `Sparticles` global.
+
+## `pulse`
+- Type: `Boolean`
+- Default: `false`
+- Plugin: `sparticles/pulse`
+
+Emit particles in waves from [spawnFromPoint](#spawnFromPoint). Pulse does nothing when that option is off, so particles are not popped into the middle of the canvas. Over `pulseDuration` the rate rises through the first quarter, then falls through the remaining three quarters (the ramp down lasts about three times the ramp up). `pulseInterval` is the quiet gap before the next wave.
+
+`count` is the number of particles in one pulse. Lower it when pulse is on. Particles already moving are left alone when the rate drops. A particle that leaves the canvas is removed and stays gone until a later pulse emits it. If the whole pool is still in the air, that pulse emits nothing.
+
+| option            | type      | default | description                                               |
+| ----------------- | --------- | ------- | --------------------------------------------------------- |
+| **pulse**         | `Boolean` | `false` | turn the wave emitter on                                  |
+| **pulseDuration** | `Number`  | `2`     | seconds from the start of the rise to the end of the fall |
+| **pulseInterval** | `Number`  | `2`     | seconds of silence between pulses                         |
+
+## `chaos`
+- Type: `Number`
+- Default: off (`0` or omitted)
+- Range: `0 - 100`
+- Plugin: `sparticles/chaos`
+
+Nudges each particle's speed and direction, less regularly than the [drift](#drift) wave. `0` is off. Works well with [pulse](#pulse). With [spawnFromPoint](#spawnFromPoint), the wander follows the outward heading and `direction` is ignored. See [motion](#motion) for a starting value.
+
+## `flowField`
+- Type: `Boolean`
+- Default: `false`
+- Plugin: `sparticles/flow-field`
+
+One shared noise field, like a breeze or a river. Nearby particles bend on the same force, and they still travel in [direction](#direction). `flowAdherence` is how far they may bend. The same number bends less than it used to, so raise it if the stream looks too straight. See [motion](#motion) for a starting value.
+
+Leave it off with [spawnFromPoint](#spawnFromPoint) or [pulse](#pulse). Bounce stays off. Particles can leave the canvas and come back in with the flow.
+
+Each new instance is a different breeze. The test harness has **show fields**, which draws the flow so you can see it.
+
+| option            | type      | default | description                                                                                   |
+| ----------------- | --------- | ------- | --------------------------------------------------------------------------------------------- |
+| **flowField**     | `Boolean` | `false` | turn the flow field on                                                                        |
+| **flowAdherence** | `Number`  | `40`    | how far the field may bend `direction`, `0 - 100`. The same number bends less than it used to |
 
 # methods
 

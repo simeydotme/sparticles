@@ -1,14 +1,28 @@
 {
   "name": "sparticles",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Lightweight, High Performance Particles in Canvas",
   "main": "dist/sparticles.mjs",
   "files": [
     "dist/sparticles.js",
     "dist/sparticles.min.js",
     "dist/sparticles.esm.js",
+    "dist/sparticles.mjs",
+    "dist/pulse.js",
+    "dist/pulse.mjs",
+    "dist/chaos.js",
+    "dist/chaos.mjs",
+    "dist/flow-field.js",
+    "dist/flow-field.mjs",
     "src/sparticles.js"
   ],
+  "exports": {
+    ".": "./dist/sparticles.mjs",
+    "./pulse": "./dist/pulse.mjs",
+    "./chaos": "./dist/chaos.mjs",
+    "./flow-field": "./dist/flow-field.mjs",
+    "./dist/*": "./dist/*"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/simeydotme/sparticles.git"
@@ -20,6 +34,8 @@
   "scripts": {
     "build": "rollup --config",
     "dev": "rollup --config --watch",
+    "test": "SPARTICLES_OPEN=/example/test/test.html rollup --config --watch",
+    "test:logic": "node --test test/logic.mjs test/sim.mjs",
     "lint": "yarn -s lint-code && yarn -s lint-config",
     "lint-code": "echo '\n✨  linting source code...\n' && prettier --write 'src/**/*.js'",
     "lint-config": "echo '\n✨  linting config files...\n' && prettier --write '*.js' && echo ''",
@@ -34,8 +50,8 @@
     "@babel/core": "^7.7.2",
     "@babel/preset-env": "^7.7.1",
     "@rollup/plugin-babel": "^5.2.1",
-    "dat.gui": "^0.7.6",
     "husky": "^3.0.9",
+    "tweakpane": "^4.0.5",
     "lodash": "^4.17.19",
     "prettier": "^1.19.1",
     "pretty-quick": "^2.0.1",

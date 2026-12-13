@@ -1,6 +1,6 @@
 /**!
  * Sparticles - Lightweight, High Performance Particles in Canvas
- * @version 2.2.0
+ * @version 2.3.0
  * @license MPL-2.0
  * @author simeydotme <simey.me@gmail.com>
  * @website http://sparticlesjs.dev
@@ -255,9 +255,15 @@ var Sparticles = (function () {
     this.shape = this.getShape();
     this.image = this.getImage();
     this.style = this.getStyle();
-    this.rotation = _.rotate ? radian(random(0, 360)) : 0;
+    this.rotation = _.rotate && !_.align ? radian(random(0, 360)) : 0;
+    this.driftX = 0;
+    this.driftY = 0;
     this.vertical = _.direction > 150 && _.direction < 210 || _.direction > 330 && _.direction < 390 || _.direction > -30 && _.direction < 30;
     this.horizontal = _.direction > 60 && _.direction < 120 || _.direction > 240 && _.direction < 300;
+
+    if (this.parent.modules) {
+      this.parent.hook("setup", this);
+    }
   };
   /**
    * resolve this particle's spawn location tuple [x,y] from settings.spawnLocations
@@ -358,15 +364,22 @@ var Sparticles = (function () {
 
     if (_.spawnFromPoint) {
       this.setSpawnFromAreaAndVelocity();
-      return;
-    }
-
-    if (_.bounce) {
+    } else if (this.parent && this.parent.flowing && this.parent.flowPad) {
+      // Same region a later reset travels through, including off the canvas.
+      // Starting everyone inside leaves a gap the first time they leave.
+      var pad = this.parent.flowPad;
+      this.px = round(random(-pad, canvas.width + pad));
+      this.py = round(random(-pad, canvas.height + pad));
+    } else if (_.bounce) {
       this.px = round(random(2, canvas.width - this.size - 2));
       this.py = round(random(2, canvas.height - this.size - 2));
     } else {
       this.px = round(random(-this.size * 2, canvas.width + this.size));
       this.py = round(random(-this.size * 2, canvas.height + this.size));
+    }
+
+    if (this.parent.modules) {
+      this.parent.hook("ready", this);
     }
   };
   /**
@@ -408,24 +421,54 @@ var Sparticles = (function () {
 
 
   Sparticle.prototype.bounce = function () {
-    var _ = this.settings;
-    var dir = _.direction; // reverse the particle's Y position
+    var width = this.canvas.width;
+    var height = this.canvas.height;
+    var reflected = false; // Only the component still heading into the edge. Flipping every frame
+    // while the particle overlaps the edge sends it back into the wall,
+    // and chaos then holds it there.
 
-    if (this.py <= 0 || this.py + this.size >= this.canvas.height) {
+    if (this.py <= 0 && this.dy < 0) {
       this.dy = -this.dy;
 
       if (this.horizontal) {
         this.dd = -this.dd;
       }
-    } // reverse the particle's X position
 
+      this.py = 0;
+      reflected = true;
+    } else if (this.py + this.size >= height && this.dy > 0) {
+      this.dy = -this.dy;
 
-    if (this.px <= 0 || this.px + this.size >= this.canvas.width) {
+      if (this.horizontal) {
+        this.dd = -this.dd;
+      }
+
+      this.py = height - this.size;
+      reflected = true;
+    }
+
+    if (this.px <= 0 && this.dx < 0) {
       this.dx = -this.dx;
 
       if (this.vertical) {
         this.dd = -this.dd;
       }
+
+      this.px = 0;
+      reflected = true;
+    } else if (this.px + this.size >= width && this.dx > 0) {
+      this.dx = -this.dx;
+
+      if (this.vertical) {
+        this.dd = -this.dd;
+      }
+
+      this.px = width - this.size;
+      reflected = true;
+    }
+
+    if (reflected && this.parent.modules) {
+      this.parent.hook("bounced", this);
     }
   };
   /**
@@ -436,9 +479,13 @@ var Sparticles = (function () {
 
 
   Sparticle.prototype.isOffCanvas = function () {
-    var topleft = 0 - this.size * 2;
-    var bottom = this.canvas.height + this.size * 2;
-    var right = this.canvas.width + this.size * 2;
+    var parent = this.parent; // Flow field keeps a wide margin so a curve can leave and come back.
+    // Pulse still recycles at the normal edge so spent particles rejoin the pool.
+
+    var margin = parent && parent.flowPad && !parent.pulsing ? parent.flowPad : this.size * 2;
+    var topleft = 0 - margin;
+    var bottom = this.canvas.height + margin;
+    var right = this.canvas.width + margin;
     return this.px < topleft || this.px > right || this.py < topleft || this.py > bottom;
   };
   /**
@@ -647,6 +694,11 @@ var Sparticles = (function () {
 
   Sparticle.prototype.update = function () {
     this.frame += 1;
+
+    if (this.parent.modules && this.parent.hook("gate", this) === false) {
+      return this;
+    }
+
     var stagger = this.settings.spawnFromPoint && this.settings.staggerSpawn > 0 && !this.hasSpawned;
 
     if (stagger && this.parent && typeof this.parent.time === "number") {
@@ -771,11 +823,30 @@ var Sparticles = (function () {
 
 
   Sparticle.prototype.updatePosition = function () {
-    if (this.settings.bounce && this.isTouchingEdge()) {
+    var parent = this.parent;
+
+    if (parent.modules) {
+      parent.hook("influence", this);
+    }
+
+    if (!parent.flowing && this.settings.bounce && this.isTouchingEdge()) {
       this.bounce();
     } else if (this.isOffCanvas()) {
-      this.reset();
-      return;
+      if (parent.modules) {
+        var verdict = parent.hookResult("recycle", this);
+
+        if (verdict === false) {
+          return;
+        }
+
+        if (verdict !== "hold") {
+          this.reset();
+          return;
+        }
+      } else {
+        this.reset();
+        return;
+      }
     }
 
     this.px += this.dx;
@@ -787,11 +858,25 @@ var Sparticles = (function () {
   };
   /**
    * progress the particle's rotation value according
-   * to the settings given
+   * to the settings given. `align` overrides spin and aims the sprite
+   * along this frame's travel, including the drift step just applied.
    */
 
 
   Sparticle.prototype.updateRotation = function () {
+    if (this.settings.align) {
+      var vx = this.dx + (this.driftX || 0);
+      var vy = this.dy + (this.driftY || 0);
+
+      if (vx * vx + vy * vy > 1e-6) {
+        // Sprites are drawn pointing up. Positive canvas rotation is clockwise
+        // in screen space, so atan2(vx, -vy) turns that up-axis onto the velocity.
+        this.rotation = Math.atan2(vx, -vy);
+      }
+
+      return;
+    }
+
     if (this.settings.rotate && this.settings.rotation) {
       this.rotation += this.dr;
     }
@@ -808,14 +893,18 @@ var Sparticles = (function () {
     var _ = this.settings;
 
     if (!_.drift || !_.speed) {
+      this.driftX = 0;
+      this.driftY = 0;
       return;
     }
 
     var wave = cartesian(this.frame + this.frameoffset)[0] * this.dd / (this.getDelta() * 15);
     var travelAngle = _.spawnFromPoint && this.outwardAngle != null ? this.outwardAngle : 90 + 180 / Math.PI * Math.atan2(this.dy, this.dx);
     var perp = cartesian(travelAngle + 90);
-    this.px += wave * perp[0];
-    this.py += wave * perp[1];
+    this.driftX = wave * perp[0];
+    this.driftY = wave * perp[1];
+    this.px += this.driftX;
+    this.py += this.driftY;
   };
 
   Sparticle.prototype.render = function (canvasses) {
@@ -840,7 +929,7 @@ var Sparticles = (function () {
   };
 
   Sparticle.prototype.renderRotate = function () {
-    if (this.shape !== "circle" && this.settings.rotate) {
+    if (this.shape !== "circle" && (this.settings.align || this.settings.rotate)) {
       var centerX = this.px + this.size / 2;
       var centerY = this.py + this.size / 2;
       this.ctx.translate(centerX, centerY);
@@ -862,6 +951,7 @@ var Sparticles = (function () {
    * @param {Number} [options.xVariance=2] - random deviation of particles on x-axis from default direction
    * @param {Number} [options.yVariance=2] - random deviation of particles on y-axis from default direction
    * @param {Boolean} [options.rotate=true] - can particles rotate
+   * @param {Boolean} [options.align=false] - orient particles along their path of travel; overrides rotate
    * @param {Number} [options.rotation=1] - default rotational speed for every particle
    * @param {Number} [options.alphaSpeed=10] - rate of change in alpha over time
    * @param {Number} [options.alphaVariance=1] - random deviation of alpha change
@@ -909,6 +999,8 @@ var Sparticles = (function () {
       randomColor: randomHsl,
       randomColorCount: 3,
       composition: "source-over",
+      trails: false,
+      trailOpacity: 0.08,
       count: 50,
       direction: 180,
       drift: 1,
@@ -918,6 +1010,7 @@ var Sparticles = (function () {
       maxSize: 10,
       minAlpha: 0,
       minSize: 1,
+      align: false,
       parallax: 0,
       rotate: true,
       spawnArea: 20,
@@ -955,6 +1048,8 @@ var Sparticles = (function () {
     this.init = function () {
       var _this = this;
 
+      this.modules = null;
+      this.bindModules();
       this.sparticles = [];
       this.colors = this.getColorArray();
       this.shapes = this.getShapeArray();
@@ -988,7 +1083,17 @@ var Sparticles = (function () {
             _this2.width = _this2.el.clientWidth;
             _this2.height = _this2.el.clientHeight;
 
-            _this2.setCanvasSize().resetSparticles();
+            _this2.setCanvasSize();
+
+            if (_this2.modules) {
+              for (var i = 0; i < _this2.modules.length; i++) {
+                if (_this2.modules[i].resize) {
+                  _this2.modules[i].resize(_this2);
+                }
+              }
+            }
+
+            _this2.resetSparticles();
           }
         }, 200);
       }
@@ -1417,16 +1522,18 @@ var Sparticles = (function () {
     var lineSize = this.getLineSize(size);
     var glowSize = this.getGlowSize(size);
     var canvasSize = size + lineSize * 2 + glowSize;
-    var startx = canvasSize / 2 - size / 2;
+    var startx = canvasSize / 2;
     var starty = canvasSize / 2 - size / 2;
     canvas.width = canvasSize;
     canvas.height = canvasSize;
     this.renderGlow(ctx, color, size);
     ctx.lineWidth = lineSize;
     ctx.strokeStyle = color;
-    ctx.beginPath();
+    ctx.beginPath(); // Top to bottom, so `align` (which treats sprites as pointing up) lays the
+    // line along the direction of travel. A corner-to-corner line sat at 45°.
+
     ctx.moveTo(startx, starty);
-    ctx.lineTo(startx + size, starty + size);
+    ctx.lineTo(startx, starty + size);
     ctx.stroke();
     ctx.closePath();
     return canvas;
@@ -1542,7 +1649,7 @@ var Sparticles = (function () {
   };
   /**
    * - progress the time since the last frame
-   * - wipe the canvas,
+   * - wipe the canvas, or fade it when trails are on
    * - update each sparticle,
    * - render each sparticle
    * - sort so that larger particles on top
@@ -1552,18 +1659,418 @@ var Sparticles = (function () {
 
   Sparticles.prototype.drawFrame = function (t) {
     if (typeof t === "number") {
-      this.time += t / 1000;
+      this.dt = t / 1000;
+      this.time += this.dt;
+    } else {
+      this.dt = 0;
     }
 
-    this.ctx.clearRect(0, 0, this.width, this.height);
+    if (this.modules) {
+      for (var i = 0; i < this.modules.length; i++) {
+        if (this.modules[i].tick) {
+          this.modules[i].tick(this);
+        }
+      }
+    }
 
-    for (var i = 0; i < this.sparticles.length; i++) {
-      var sparticle = this.sparticles[i];
-      sparticle.update().render(this.canvasses);
+    if (this.settings.trails) {
+      this.fadeForTrail();
+    } else {
+      this.ctx.clearRect(0, 0, this.width, this.height);
+    }
+
+    for (var _i = 0; _i < this.sparticles.length; _i++) {
+      var sparticle = this.sparticles[_i];
+      sparticle.update();
+
+      if (!sparticle.dormant) {
+        sparticle.render(this.canvasses);
+      }
     }
 
     this.sort();
+
+    if (this.modules) {
+      for (var _i2 = 0; _i2 < this.modules.length; _i2++) {
+        if (this.modules[_i2].paint) {
+          this.modules[_i2].paint(this);
+        }
+      }
+    }
+
     return this.sparticles;
+  }; // Half of one 8-bit step, in the filter's 0–1 alpha. round(a * keep) lands
+  // back on a once a * trailOpacity is under 0.5, so the pixel never reaches 0.
+  // Subtracting this half-step makes that floor move.
+
+
+  var TRAIL_ALPHA_BIAS = 0.5 / 255; // Fade on a wall-clock cadence, not every paint. At 120fps that is every
+  // fourth frame; at 60fps every second. Trail length then matches across
+  // refresh rates, and a low trailOpacity stays about 4× longer at 120fps
+  // than a per-frame fade would.
+
+  var TRAIL_FADE_INTERVAL = 4 / 120;
+  var TRAIL_FILTER_ID = "sparticles-trail-fade";
+  var TRAIL_FILTER_REF = "url(#" + TRAIL_FILTER_ID + ")";
+
+  function trailFilterNode() {
+    if (Sparticles._trailFilterNode) return Sparticles._trailFilterNode;
+
+    if (typeof document === "undefined" || typeof document.createElementNS !== "function") {
+      return null;
+    }
+
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("id", "sparticles-trail-svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.position = "absolute";
+    svg.style.width = "0";
+    svg.style.height = "0";
+    svg.style.pointerEvents = "none";
+    var filter = document.createElementNS(ns, "filter");
+    filter.setAttribute("id", TRAIL_FILTER_ID); // The default filter region is larger than the canvas and resamples it.
+
+    filter.setAttribute("x", "0");
+    filter.setAttribute("y", "0");
+    filter.setAttribute("width", "100%");
+    filter.setAttribute("height", "100%");
+    filter.setAttribute("color-interpolation-filters", "sRGB");
+    var transfer = document.createElementNS(ns, "feComponentTransfer");
+    var funcA = document.createElementNS(ns, "feFuncA");
+    funcA.setAttribute("type", "linear");
+    funcA.setAttribute("slope", "1");
+    funcA.setAttribute("intercept", "0");
+    transfer.appendChild(funcA);
+    filter.appendChild(transfer);
+    svg.appendChild(filter);
+    var parent = document.body || document.documentElement;
+    if (!parent) return null;
+    parent.appendChild(svg);
+    Sparticles._trailFilterNode = funcA;
+    return funcA;
+  }
+
+  function trailFilterWorks() {
+    if (Sparticles._trailFilter != null) return Sparticles._trailFilter;
+    Sparticles._trailFilter = false;
+
+    try {
+      var funcA = trailFilterNode();
+      if (!funcA) return false;
+      var canvas = document.createElement("canvas");
+      canvas.width = 32;
+      canvas.height = 32;
+      var ctx = canvas.getContext("2d");
+      var buffer = document.createElement("canvas");
+      buffer.width = 32;
+      buffer.height = 32;
+      var bctx = buffer.getContext("2d");
+      if (!ctx || !bctx || typeof ctx.getImageData !== "function") return false;
+
+      var paint = function paint(alpha) {
+        var img = ctx.createImageData(32, 32);
+
+        for (var i = 0; i < img.data.length; i += 4) {
+          img.data[i] = 255;
+          img.data[i + 3] = alpha;
+        }
+
+        ctx.putImageData(img, 0, 0);
+      };
+
+      var step = function step() {
+        bctx.clearRect(0, 0, 32, 32);
+        bctx.drawImage(canvas, 0, 0);
+        ctx.filter = "none";
+        ctx.clearRect(0, 0, 32, 32);
+        ctx.filter = TRAIL_FILTER_REF;
+        ctx.drawImage(buffer, 0, 0);
+        ctx.filter = "none";
+        return ctx.getImageData(8, 8, 1, 1).data[3];
+      };
+
+      funcA.setAttribute("slope", "0.5");
+      funcA.setAttribute("intercept", "0");
+      paint(200);
+      var mid = step();
+      if (mid > 140 || mid < 60) return false;
+      funcA.setAttribute("slope", "0.8");
+      funcA.setAttribute("intercept", String(-TRAIL_ALPHA_BIAS));
+      paint(2);
+      if (!(step() < 2)) return false;
+      Sparticles._trailFilter = true;
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function applyTrailFilter(keep) {
+    if (!trailFilterWorks()) return false;
+    var funcA = Sparticles._trailFilterNode;
+    if (!funcA) return false;
+
+    if (funcA._spKeep !== keep) {
+      funcA._spKeep = keep;
+      funcA.setAttribute("slope", String(keep));
+      funcA.setAttribute("intercept", String(-TRAIL_ALPHA_BIAS));
+    }
+
+    return true;
+  }
+  /**
+   * Keep the previous frame, faded, without painting a background color.
+   * Only called when `trails` is on.
+   *
+   * Canvas alpha is 256 steps. Multiplying by `1 - trailOpacity` rounds, and
+   * once a step is smaller than half a level the same value comes back, so the
+   * pixel never reaches 0. That floor is about 6/255 at the default 0.08, and
+   * 2/255 at 0.2. A `destination-out` fill and drawing the canvas back at a
+   * lower `globalAlpha` both do that multiply. On current Chrome and Edge the
+   * rounded value sticks, including when the canvas is on the GPU.
+   *
+   * The fade is an SVG alpha filter: the same multiply, then minus half a level,
+   * so every step above 0 moves down. The filter is probed once. If a browser
+   * will not apply it, the frame uses the `globalAlpha` copy and the stain can
+   * remain. The spare canvas is allocated only while a partial fade is in use.
+   *
+   * Partial fades run on a wall-clock interval (`TRAIL_FADE_INTERVAL`, every
+   * fourth frame at 120fps), not every paint. Frames in between leave the
+   * canvas alone and draw on top. A full clear (`trailOpacity` 1) still runs
+   * every frame.
+   */
+
+
+  Sparticles.prototype.fadeForTrail = function () {
+    var ctx = this.ctx;
+    var width = this.width;
+    var height = this.height;
+    var fade = this.settings.trailOpacity;
+
+    if (!(fade >= 0)) {
+      fade = 0;
+    } else if (fade > 1) {
+      fade = 1;
+    }
+
+    var composition = this.settings.composition || "source-over";
+    ctx.filter = "none";
+    ctx.globalAlpha = 1;
+
+    if (!(fade > 0)) {
+      this._trailFadeWait = 0;
+      return;
+    }
+
+    if (fade >= 1) {
+      this._trailFadeWait = 0;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalCompositeOperation = composition;
+      return;
+    } // No delta (a manual drawFrame) counts as one fade step so a single call
+    // still fades. Timed frames accumulate toward TRAIL_FADE_INTERVAL.
+
+
+    var step = this.dt > 0 ? this.dt : TRAIL_FADE_INTERVAL;
+    this._trailFadeWait = (this._trailFadeWait || 0) + step;
+
+    if (this._trailFadeWait < TRAIL_FADE_INTERVAL) {
+      return;
+    }
+
+    this._trailFadeWait -= TRAIL_FADE_INTERVAL; // A long hitch can owe more than one fade; catch up next frame instead of
+    // stacking filter passes in this one.
+
+    if (this._trailFadeWait > TRAIL_FADE_INTERVAL) {
+      this._trailFadeWait = TRAIL_FADE_INTERVAL;
+    }
+
+    var buffer = this._trailBuffer;
+
+    if (!buffer) {
+      buffer = this._trailBuffer = document.createElement("canvas");
+      this._trailBufferCtx = buffer.getContext("2d");
+      this._trailBufferCtx.imageSmoothingEnabled = false;
+    }
+
+    if (buffer.width !== width || buffer.height !== height) {
+      buffer.width = width;
+      buffer.height = height;
+    }
+
+    var bctx = this._trailBufferCtx;
+    bctx.globalAlpha = 1;
+    bctx.globalCompositeOperation = "source-over";
+    bctx.clearRect(0, 0, width, height);
+    bctx.drawImage(this.canvas, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, width, height);
+    var keep = 1 - fade;
+    var smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+
+    try {
+      if (applyTrailFilter(keep)) {
+        ctx.filter = TRAIL_FILTER_REF;
+        ctx.drawImage(buffer, 0, 0);
+      } else {
+        ctx.globalAlpha = keep;
+        ctx.drawImage(buffer, 0, 0);
+      }
+    } catch (err) {
+      Sparticles._trailFilter = false;
+      ctx.filter = "none";
+      ctx.globalAlpha = keep;
+      ctx.drawImage(buffer, 0, 0);
+    }
+
+    ctx.filter = "none";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = smooth;
+    ctx.globalCompositeOperation = composition;
+  };
+  /**
+   * Register a plugin. Idempotent by `plugin.name`.
+   * Call before `new Sparticles`. With no enabled plugin, `instance.modules`
+   * stays null and the frame keeps the original update path.
+   *
+   * Plugin shape:
+   * - name {String}
+   * - order {Number} lower runs first. Pulse is 0, flow field is 10, chaos is 20
+   *   so the field coaxes before chaos adds a deviation, and pulse can claim a recycle.
+   * - enabled(settings) -> Boolean. Checked before `defaults` are copied on.
+   * - defaults {Object} copied onto settings only for keys still undefined.
+   * - create(instance) once per instance.
+   * - resize(instance) after the canvas size changes.
+   * - tick(instance) once per frame, after `dt` and `time` advance.
+   * - setup(particle) at the end of each particle setup, including recycles.
+   * - ready(particle) at the end of init.
+   * - gate(particle) return false to skip the rest of that particle's update.
+   * - influence(particle) may change `dx` / `dy` only.
+   * - recycle(particle) return false to consume it (no edge wrap), "hold" to keep
+   *   integrating off-canvas, or undefined to leave the default wrap in place.
+   * - paint(instance) after the particles are drawn. Debug overlay only.
+   * - bounced(particle) after a bounce has reversed velocity. Chaos retargets
+   *   its saved heading here, or the wander pulls the particle back into the edge.
+   */
+
+
+  Sparticles._plugins = [];
+
+  Sparticles.use = function (plugin) {
+    if (!plugin || typeof plugin.name !== "string") {
+      return Sparticles;
+    }
+
+    var list = Sparticles._plugins;
+
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].name === plugin.name) {
+        return Sparticles;
+      }
+    }
+
+    list.push(plugin);
+    list.sort(function (a, b) {
+      return (a.order || 0) - (b.order || 0);
+    });
+    return Sparticles;
+  };
+  /**
+   * Turn on plugins whose `enabled` check passes.
+   * Registered-but-disabled plugins stay off this instance.
+   */
+
+
+  Sparticles.prototype.bindModules = function () {
+    this.modules = null;
+    this.flowing = false;
+    this.pulsing = false;
+    this.flowPad = 0;
+    var list = Sparticles._plugins;
+
+    if (!list || !list.length) {
+      return this;
+    }
+
+    var active = [];
+
+    for (var i = 0; i < list.length; i++) {
+      var plugin = list[i];
+
+      if (plugin.enabled && !plugin.enabled(this.settings)) {
+        continue;
+      }
+
+      var defaults = plugin.defaults;
+
+      if (defaults) {
+        for (var key in defaults) {
+          if (Object.prototype.hasOwnProperty.call(defaults, key) && this.settings[key] === undefined) {
+            this.settings[key] = defaults[key];
+          }
+        }
+      }
+
+      active.push(plugin);
+    }
+
+    if (!active.length) {
+      return this;
+    }
+
+    this.modules = active;
+
+    for (var _i3 = 0; _i3 < active.length; _i3++) {
+      if (active[_i3].create) {
+        active[_i3].create(this);
+      }
+    }
+
+    return this;
+  };
+  /**
+   * Run a hook. Returns false when a handler returns false.
+   */
+
+
+  Sparticles.prototype.hook = function (name, particle) {
+    var mods = this.modules;
+
+    for (var i = 0; i < mods.length; i++) {
+      var fn = mods[i][name];
+
+      if (fn && fn(particle) === false) {
+        return false;
+      }
+    }
+  };
+  /**
+   * First handler result other than undefined.
+   * Recycle uses this so "hold" and false stay distinct.
+   */
+
+
+  Sparticles.prototype.hookResult = function (name, particle) {
+    var mods = this.modules;
+
+    for (var i = 0; i < mods.length; i++) {
+      var fn = mods[i][name];
+
+      if (!fn) {
+        continue;
+      }
+
+      var result = fn(particle);
+
+      if (result !== undefined) {
+        return result;
+      }
+    }
   };
 
   return Sparticles;

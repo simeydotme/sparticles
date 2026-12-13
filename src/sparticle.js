@@ -47,13 +47,18 @@ Sparticle.prototype.setup = function() {
   this.shape = this.getShape();
   this.image = this.getImage();
   this.style = this.getStyle();
-  this.rotation = _.rotate ? radian(random(0, 360)) : 0;
+  this.rotation = _.rotate && !_.align ? radian(random(0, 360)) : 0;
+  this.driftX = 0;
+  this.driftY = 0;
   this.vertical =
     (_.direction > 150 && _.direction < 210) ||
     (_.direction > 330 && _.direction < 390) ||
     (_.direction > -30 && _.direction < 30);
   this.horizontal =
     (_.direction > 60 && _.direction < 120) || (_.direction > 240 && _.direction < 300);
+  if (this.parent.modules) {
+    this.parent.hook("setup", this);
+  }
 };
 
 /**
@@ -151,14 +156,21 @@ Sparticle.prototype.init = function() {
   }
   if (_.spawnFromPoint) {
     this.setSpawnFromAreaAndVelocity();
-    return;
-  }
-  if (_.bounce) {
+  } else if (this.parent && this.parent.flowing && this.parent.flowPad) {
+    // Same region a later reset travels through, including off the canvas.
+    // Starting everyone inside leaves a gap the first time they leave.
+    const pad = this.parent.flowPad;
+    this.px = round(random(-pad, canvas.width + pad));
+    this.py = round(random(-pad, canvas.height + pad));
+  } else if (_.bounce) {
     this.px = round(random(2, canvas.width - this.size - 2));
     this.py = round(random(2, canvas.height - this.size - 2));
   } else {
     this.px = round(random(-this.size * 2, canvas.width + this.size));
     this.py = round(random(-this.size * 2, canvas.height + this.size));
+  }
+  if (this.parent.modules) {
+    this.parent.hook("ready", this);
   }
 };
 
@@ -195,22 +207,45 @@ Sparticle.prototype.reset = function() {
  * when it has touched
  */
 Sparticle.prototype.bounce = function() {
-  const _ = this.settings;
-  const dir = _.direction;
+  const width = this.canvas.width;
+  const height = this.canvas.height;
+  let reflected = false;
 
-  // reverse the particle's Y position
-  if (this.py <= 0 || this.py + this.size >= this.canvas.height) {
+  // Only the component still heading into the edge. Flipping every frame
+  // while the particle overlaps the edge sends it back into the wall,
+  // and chaos then holds it there.
+  if (this.py <= 0 && this.dy < 0) {
     this.dy = -this.dy;
     if (this.horizontal) {
       this.dd = -this.dd;
     }
+    this.py = 0;
+    reflected = true;
+  } else if (this.py + this.size >= height && this.dy > 0) {
+    this.dy = -this.dy;
+    if (this.horizontal) {
+      this.dd = -this.dd;
+    }
+    this.py = height - this.size;
+    reflected = true;
   }
-  // reverse the particle's X position
-  if (this.px <= 0 || this.px + this.size >= this.canvas.width) {
+  if (this.px <= 0 && this.dx < 0) {
     this.dx = -this.dx;
     if (this.vertical) {
       this.dd = -this.dd;
     }
+    this.px = 0;
+    reflected = true;
+  } else if (this.px + this.size >= width && this.dx > 0) {
+    this.dx = -this.dx;
+    if (this.vertical) {
+      this.dd = -this.dd;
+    }
+    this.px = width - this.size;
+    reflected = true;
+  }
+  if (reflected && this.parent.modules) {
+    this.parent.hook("bounced", this);
   }
 };
 
@@ -220,9 +255,13 @@ Sparticle.prototype.bounce = function() {
  * @returns {Boolean} is the particle completely off canvas
  */
 Sparticle.prototype.isOffCanvas = function() {
-  const topleft = 0 - this.size * 2;
-  const bottom = this.canvas.height + this.size * 2;
-  const right = this.canvas.width + this.size * 2;
+  const parent = this.parent;
+  // Flow field keeps a wide margin so a curve can leave and come back.
+  // Pulse still recycles at the normal edge so spent particles rejoin the pool.
+  const margin = parent && parent.flowPad && !parent.pulsing ? parent.flowPad : this.size * 2;
+  const topleft = 0 - margin;
+  const bottom = this.canvas.height + margin;
+  const right = this.canvas.width + margin;
   return this.px < topleft || this.px > right || this.py < topleft || this.py > bottom;
 };
 
@@ -410,6 +449,9 @@ Sparticle.prototype.getRotationDelta = function() {
  */
 Sparticle.prototype.update = function() {
   this.frame += 1;
+  if (this.parent.modules && this.parent.hook("gate", this) === false) {
+    return this;
+  }
   const stagger =
     this.settings.spawnFromPoint && this.settings.staggerSpawn > 0 && !this.hasSpawned;
   if (stagger && this.parent && typeof this.parent.time === "number") {
@@ -524,11 +566,27 @@ Sparticle.prototype.updateTwinkle = function() {
  * according to the settings given
  */
 Sparticle.prototype.updatePosition = function() {
-  if (this.settings.bounce && this.isTouchingEdge()) {
+  const parent = this.parent;
+  if (parent.modules) {
+    parent.hook("influence", this);
+  }
+
+  if (!parent.flowing && this.settings.bounce && this.isTouchingEdge()) {
     this.bounce();
   } else if (this.isOffCanvas()) {
-    this.reset();
-    return;
+    if (parent.modules) {
+      const verdict = parent.hookResult("recycle", this);
+      if (verdict === false) {
+        return;
+      }
+      if (verdict !== "hold") {
+        this.reset();
+        return;
+      }
+    } else {
+      this.reset();
+      return;
+    }
   }
 
   this.px += this.dx;
@@ -541,9 +599,20 @@ Sparticle.prototype.updatePosition = function() {
 
 /**
  * progress the particle's rotation value according
- * to the settings given
+ * to the settings given. `align` overrides spin and aims the sprite
+ * along this frame's travel, including the drift step just applied.
  */
 Sparticle.prototype.updateRotation = function() {
+  if (this.settings.align) {
+    const vx = this.dx + (this.driftX || 0);
+    const vy = this.dy + (this.driftY || 0);
+    if (vx * vx + vy * vy > 1e-6) {
+      // Sprites are drawn pointing up. Positive canvas rotation is clockwise
+      // in screen space, so atan2(vx, -vy) turns that up-axis onto the velocity.
+      this.rotation = Math.atan2(vx, -vy);
+    }
+    return;
+  }
   if (this.settings.rotate && this.settings.rotation) {
     this.rotation += this.dr;
   }
@@ -558,6 +627,8 @@ Sparticle.prototype.updateRotation = function() {
 Sparticle.prototype.updateDrift = function() {
   const _ = this.settings;
   if (!_.drift || !_.speed) {
+    this.driftX = 0;
+    this.driftY = 0;
     return;
   }
   const wave = (cartesian(this.frame + this.frameoffset)[0] * this.dd) / (this.getDelta() * 15);
@@ -566,8 +637,10 @@ Sparticle.prototype.updateDrift = function() {
       ? this.outwardAngle
       : 90 + (180 / Math.PI) * Math.atan2(this.dy, this.dx);
   const perp = cartesian(travelAngle + 90);
-  this.px += wave * perp[0];
-  this.py += wave * perp[1];
+  this.driftX = wave * perp[0];
+  this.driftY = wave * perp[1];
+  this.px += this.driftX;
+  this.py += this.driftY;
 };
 
 Sparticle.prototype.render = function(canvasses) {
@@ -590,7 +663,7 @@ Sparticle.prototype.render = function(canvasses) {
 };
 
 Sparticle.prototype.renderRotate = function() {
-  if (this.shape !== "circle" && this.settings.rotate) {
+  if (this.shape !== "circle" && (this.settings.align || this.settings.rotate)) {
     const centerX = this.px + this.size / 2;
     const centerY = this.py + this.size / 2;
     this.ctx.translate(centerX, centerY);

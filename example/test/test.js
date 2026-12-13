@@ -1,13 +1,14 @@
+import { Pane } from "../../node_modules/tweakpane/dist/tweakpane.js";
 
 let colorType = {
-  type: "single"
+  type: "single",
 };
 
 let colors = {
   color1: "rgba(244,0,0,1)",
   color2: "rgba(252,248,230,1)",
   color3: "rgba(255,227,241,1)",
-  color4: "rgba(230,248,255,1)"
+  color4: "rgba(230,248,255,1)",
 };
 
 let options = {
@@ -16,6 +17,8 @@ let options = {
   color: colors.color1,
   randomColorCount: 7,
   composition: "source-over",
+  trails: false,
+  trailOpacity: 0.08,
   bounce: false,
   count: 200,
   direction: 180,
@@ -31,7 +34,7 @@ let options = {
     "./star.png",
     "./star.png",
     "./star.png",
-    "./star.png"
+    "./star.png",
   ],
   maxAlpha: 1,
   maxSize: 50,
@@ -39,8 +42,9 @@ let options = {
   minSize: 20,
   parallax: 0,
   rotate: false,
+  align: false,
   rotation: 0,
-  shape: ["star"],
+  shape: "star",
   speed: 1,
   spawnArea: 20,
   spawnLocations: [[50, 50]],
@@ -51,10 +55,169 @@ let options = {
   twinkle: false,
   xVariance: 0,
   yVariance: 0,
+  pulse: false,
+  pulseDuration: 2,
+  pulseInterval: 2,
+  chaos: 0,
+  flowField: false,
+  flowAdherence: 40,
+  flowDebug: false,
 };
 
-window.onload = function() {
+const shapes = {
+  random: "random",
+  circle: "circle",
+  square: "square",
+  triangle: "triangle",
+  diamond: "diamond",
+  star: "star",
+  line: "line",
+  image: "image",
+};
 
+const styles = {
+  fill: "fill",
+  stroke: "stroke",
+  both: "both",
+};
+
+const colorOptions = {
+  single: "single",
+  multi: "multi",
+  random: "random",
+};
+
+const composites = [
+  "source-over",
+  "source-in",
+  "source-out",
+  "source-atop",
+  "destination-over",
+  "destination-in",
+  "destination-out",
+  "destination-atop",
+  "lighter",
+  "copy",
+  "xor",
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "color-dodge",
+  "color-burn",
+  "hard-light",
+  "soft-light",
+  "difference",
+  "exclusion",
+  "hue",
+  "saturation",
+  "color",
+  "luminosity",
+].reduce((map, name) => {
+  map[name] = name;
+  return map;
+}, {});
+
+const spawnPointColors = [
+  "rgba(0, 255, 140, 0.95)",
+  "rgba(255, 210, 60, 0.95)",
+  "rgba(80, 170, 255, 0.95)",
+  "rgba(255, 90, 170, 0.95)",
+  "rgba(180, 130, 255, 0.95)",
+  "rgba(255, 140, 70, 0.95)",
+  "rgba(80, 230, 220, 0.95)",
+  "rgba(255, 255, 255, 0.9)",
+];
+
+window.updateSpawnDebugDots = function() {
+  const $main = document.querySelector("main");
+  const layer = document.getElementById("spawn-debug");
+  if (!$main || !layer) return;
+
+  const show = !!options.spawnFromPoint;
+  layer.style.display = show ? "block" : "none";
+  if (!show) return;
+
+  const rect = $main.getBoundingClientRect();
+  const locations =
+    Array.isArray(options.spawnLocations) && options.spawnLocations.length
+      ? options.spawnLocations
+      : [[50, 50]];
+  const diameter = ((Number(options.spawnArea) || 0) / 100) * rect.width;
+
+  while (layer.children.length < locations.length) {
+    const circle = document.createElement("div");
+    circle.style.position = "absolute";
+    circle.style.borderRadius = "50%";
+    circle.style.boxSizing = "border-box";
+    circle.style.transform = "translate(-50%, -50%)";
+    circle.style.pointerEvents = "none";
+    layer.appendChild(circle);
+  }
+  while (layer.children.length > locations.length) {
+    layer.removeChild(layer.lastChild);
+  }
+
+  locations.forEach((loc, index) => {
+    const circle = layer.children[index];
+    const x = ((Number(loc[0]) || 0) / 100) * rect.width;
+    const y = ((Number(loc[1]) || 0) / 100) * rect.height;
+    const size = Math.max(diameter, 12);
+    const color = spawnPointColors[index % spawnPointColors.length];
+    circle.style.left = x + "px";
+    circle.style.top = y + "px";
+    circle.style.width = size + "px";
+    circle.style.height = size + "px";
+    circle.style.border = "1px solid " + color;
+    circle.style.backgroundImage =
+      "radial-gradient(circle at center, " + color + " 0 3px, transparent 4px)";
+  });
+};
+
+window.ensureSpawnDebugDots = function() {
+  const $main = document.querySelector("main");
+  if (!$main) return;
+  $main.style.position = "relative";
+
+  if (!document.getElementById("spawn-debug")) {
+    const layer = document.createElement("div");
+    layer.id = "spawn-debug";
+    layer.style.position = "absolute";
+    layer.style.inset = "0";
+    layer.style.pointerEvents = "none";
+    layer.style.zIndex = "5";
+    $main.appendChild(layer);
+  }
+
+  window.updateSpawnDebugDots();
+};
+
+window.addEventListener("resize", () => {
+  window.updateSpawnDebugDots();
+});
+
+window.initSparticles = function() {
+  var $main = document.querySelector("main");
+  window.ensureSpawnDebugDots();
+  window.mySparticles = new window.Sparticles($main, JSON.parse(JSON.stringify(options)));
+  window.updateSpawnDebugDots();
+};
+
+window.initStats = function() {
+  var stats = new window.Stats();
+  document.body.appendChild(stats.dom);
+  function statsDisplay() {
+    stats.begin();
+    stats.end();
+    requestAnimationFrame(statsDisplay);
+  }
+  requestAnimationFrame(statsDisplay);
+};
+
+window.initGui = function() {
+  const Sparticles = window.Sparticles;
+
+  // Custom shapes still hang off the prototype, same as a one-off in app code.
   Sparticles.prototype.offScreenCanvas.wow = function(style, color, canvas) {
     const ctx = canvas.getContext("2d");
     const size = this.settings.maxSize;
@@ -71,244 +234,216 @@ window.onload = function() {
     return canvas;
   };
 
-
-  initStats();
-  initSparticles();
-  initGui();
-};
-
-window.updateSpawnDebugDots = function() {
-  const $main = document.querySelector("main");
-  if (!$main) return;
-  const centerDot = document.getElementById("spawn-center-dot");
-  const offsetDot = document.getElementById("spawn-offset-dot");
-  if (!centerDot || !offsetDot) return;
-
-  const show = !!options.spawnFromPoint;
-  centerDot.style.display = show ? "block" : "none";
-  offsetDot.style.display = show ? "block" : "none";
-  if (!show) return;
-
-  const rect = $main.getBoundingClientRect();
-  const centerX = rect.width / 2;
-  const centerY = rect.height / 2;
-  const loc =
-    Array.isArray(options.spawnLocations) &&
-    Array.isArray(options.spawnLocations[0]) &&
-    options.spawnLocations[0].length >= 2
-      ? options.spawnLocations[0]
-      : [50, 50];
-  const locX = (loc[0] / 100) * rect.width;
-  const locY = (loc[1] / 100) * rect.height;
-
-  centerDot.style.left = `${centerX}px`;
-  centerDot.style.top = `${centerY}px`;
-  offsetDot.style.left = `${locX}px`;
-  offsetDot.style.top = `${locY}px`;
-};
-
-window.ensureSpawnDebugDots = function() {
-  const $main = document.querySelector("main");
-  if (!$main) return;
-  $main.style.position = "relative";
-
-  if (!document.getElementById("spawn-center-dot")) {
-    const centerDot = document.createElement("div");
-    centerDot.id = "spawn-center-dot";
-    centerDot.style.position = "absolute";
-    centerDot.style.width = "12px";
-    centerDot.style.height = "12px";
-    centerDot.style.borderRadius = "50%";
-    centerDot.style.background = "rgba(0,255,80,0.95)";
-    centerDot.style.border = "1px solid rgba(0,0,0,0.4)";
-    centerDot.style.transform = "translate(-50%, -50%)";
-    centerDot.style.pointerEvents = "none";
-    centerDot.style.zIndex = "5";
-    $main.appendChild(centerDot);
-  }
-
-  if (!document.getElementById("spawn-offset-dot")) {
-    const offsetDot = document.createElement("div");
-    offsetDot.id = "spawn-offset-dot";
-    offsetDot.style.position = "absolute";
-    offsetDot.style.width = "8px";
-    offsetDot.style.height = "8px";
-    offsetDot.style.borderRadius = "50%";
-    offsetDot.style.background = "rgba(255,230,0,0.95)";
-    offsetDot.style.border = "1px solid rgba(0,0,0,0.45)";
-    offsetDot.style.transform = "translate(-50%, -50%)";
-    offsetDot.style.pointerEvents = "none";
-    offsetDot.style.zIndex = "6";
-    $main.appendChild(offsetDot);
-  }
-
-  window.updateSpawnDebugDots();
-};
-
-window.addEventListener("resize", () => {
-  window.updateSpawnDebugDots();
-});
-
-window.initSparticles = function() {
-  var $main = document.querySelector("main");
-  window.ensureSpawnDebugDots();
-  window.mySparticles = new Sparticles($main,JSON.parse(JSON.stringify(options)));
-  window.updateSpawnDebugDots();
-};
-
-window.initStats = function() {
-  var stats = new Stats();
-  document.body.appendChild(stats.dom);
-  function statsDisplay() {
-    stats.begin();
-    stats.end();
-    requestAnimationFrame(statsDisplay);
-  }
-  requestAnimationFrame(statsDisplay);
-};
-
-window.initGui = function() {
-  let s = window.mySparticles;
-  const shapes = ["random", "circle", "square", "triangle", "diamond", "star", "line", "image"];
-  const styles = ["fill", "stroke", "both"];
-  const colorOptions = ["single", "multi", "random"];
-  const composites = [
-    "source-over",
-    "source-in",
-    "source-out",
-    "source-atop",
-    "destination-over",
-    "destination-in",
-    "destination-out",
-    "destination-atop",
-    "lighter",
-    "copy",
-    "xor",
-    "multiply",
-    "screen",
-    "overlay",
-    "darken",
-    "color-dodge",
-    "color-burn",
-    "hard-light",
-    "soft-light",
-    "difference",
-    "exclusion",
-    "hue",
-    "saturation",
-    "color",
-    "luminosity"
-  ];
-
   const rerender = () => {
-    if( window.mySparticles && window.mySparticles instanceof Sparticles ) {
+    const current = window.mySparticles;
+    if (current && current instanceof Sparticles) {
       try {
-        window.mySparticles.destroy();
-      } catch(e) {
-        document.querySelector("main").removeChild( s.canvas );
+        current.destroy();
+      } catch (e) {
+        if (current.canvas && current.canvas.parentNode) {
+          current.canvas.parentNode.removeChild(current.canvas);
+        }
       }
     }
     window.initSparticles();
     window.updateSpawnDebugDots();
   };
 
-  const existing = Array.isArray(options.spawnLocations) ? options.spawnLocations : [];
-  const spawnLocationsConfig = {
-    location1Enabled: true,
-    location1X: Array.isArray(existing[0]) ? existing[0][0] : 50,
-    location1Y: Array.isArray(existing[0]) ? existing[0][1] : 50,
-    location2Enabled: Array.isArray(existing[1]),
-    location2X: Array.isArray(existing[1]) ? existing[1][0] : 50,
-    location2Y: Array.isArray(existing[1]) ? existing[1][1] : 50,
-    location3Enabled: Array.isArray(existing[2]),
-    location3X: Array.isArray(existing[2]) ? existing[2][0] : 50,
-    location3Y: Array.isArray(existing[2]) ? existing[2][1] : 50,
-  };
+  const spawnPoints = (
+    Array.isArray(options.spawnLocations) && options.spawnLocations.length
+      ? options.spawnLocations
+      : [[50, 50]]
+  ).map(loc => ({
+    x: Array.isArray(loc) ? loc[0] : 50,
+    y: Array.isArray(loc) ? loc[1] : 50,
+  }));
 
-  const rerenderSpawnLocations = () => {
-    const nextLocations = [];
-    if (spawnLocationsConfig.location1Enabled) {
-      nextLocations.push([spawnLocationsConfig.location1X, spawnLocationsConfig.location1Y]);
-    }
-    if (spawnLocationsConfig.location2Enabled) {
-      nextLocations.push([spawnLocationsConfig.location2X, spawnLocationsConfig.location2Y]);
-    }
-    if (spawnLocationsConfig.location3Enabled) {
-      nextLocations.push([spawnLocationsConfig.location3X, spawnLocationsConfig.location3Y]);
-    }
+  const syncSpawnLocations = () => {
+    const nextLocations = spawnPoints.map(point => [
+      Math.max(0, Math.min(100, point.x)),
+      Math.max(0, Math.min(100, point.y)),
+    ]);
     options.spawnLocations = nextLocations.length > 0 ? nextLocations : [[50, 50]];
-    rerender();
-    window.updateSpawnDebugDots();
   };
 
-  var rerenderColors = function(v) {
+  const syncColor = () => {
     if (colorType.type === "random") {
       options.color = "random";
     } else if (colorType.type === "single") {
       options.color = colors.color1;
     } else {
-      options.color = Object.keys(colors).map(i => {
-        return colors[i];
-      });
+      options.color = [colors.color1, colors.color2, colors.color3, colors.color4];
     }
-    rerender();
   };
 
-  const gui = new dat.GUI({ load: options });
-  const part = gui.addFolder("Particles");
-  part.open();
-  part.add(options, "count", 1, 500, 1).onFinishChange(rerender);
-  part.add(options, "shape", shapes).onFinishChange(rerender);
-  part.add(options, "style", styles).onFinishChange(rerender);
-  part.add(options, "rotate").onFinishChange(rerender);
-  part.add(options, "bounce").onFinishChange(rerender);
-  const image = part.addFolder("Image");
-  // image.add(options, "imageUrl").onFinishChange(rerender);
-  part.add(options, "minSize", 1, 250, 1).onFinishChange(rerender);
-  part.add(options, "maxSize", 1, 250, 1).onFinishChange(rerender);
-  const anim = gui.addFolder("Animation");
-  anim.add(options, "direction", 0, 360, 1).onFinishChange(rerender);
-  anim.add(options, "speed", 0, 100, 0.1).onFinishChange(rerender);
-  anim.add(options, "rotation", 0, 20, 0.1).onFinishChange(rerender);
-  const move = anim.addFolder("Movement");
-  move.add(options, "parallax", 0, 100, 1).onFinishChange(rerender);
-  move.add(options, "drift", 0, 300, 0.01).onFinishChange(rerender);
-  move.add(options, "xVariance", 0, 20, 0.1).onFinishChange(rerender);
-  move.add(options, "yVariance", 0, 20, 0.1).onFinishChange(rerender);
-  const spawn = anim.addFolder("From center");
-  spawn.add(options, "spawnFromPoint").onFinishChange(rerender);
-  spawn.add(options, "spawnArea", 0, 90, 1).onFinishChange(rerender);
-  const spawnLocationsFolder = spawn.addFolder("spawnLocations");
-  const loc1 = spawnLocationsFolder.addFolder("Location 1");
-  loc1.add(spawnLocationsConfig, "location1Enabled").name("enabled").onFinishChange(rerenderSpawnLocations);
-  loc1.add(spawnLocationsConfig, "location1X", 0, 100, 1).name("x").onFinishChange(rerenderSpawnLocations);
-  loc1.add(spawnLocationsConfig, "location1Y", 0, 100, 1).name("y").onFinishChange(rerenderSpawnLocations);
-  const loc2 = spawnLocationsFolder.addFolder("Location 2");
-  loc2.add(spawnLocationsConfig, "location2Enabled").name("enabled").onFinishChange(rerenderSpawnLocations);
-  loc2.add(spawnLocationsConfig, "location2X", 0, 100, 1).name("x").onFinishChange(rerenderSpawnLocations);
-  loc2.add(spawnLocationsConfig, "location2Y", 0, 100, 1).name("y").onFinishChange(rerenderSpawnLocations);
-  const loc3 = spawnLocationsFolder.addFolder("Location 3");
-  loc3.add(spawnLocationsConfig, "location3Enabled").name("enabled").onFinishChange(rerenderSpawnLocations);
-  loc3.add(spawnLocationsConfig, "location3X", 0, 100, 1).name("x").onFinishChange(rerenderSpawnLocations);
-  loc3.add(spawnLocationsConfig, "location3Y", 0, 100, 1).name("y").onFinishChange(rerenderSpawnLocations);
-  spawn.add(options, "staggerSpawn", 0, 20, 0.1).onFinishChange(rerender);
-  const vis = gui.addFolder("Visual");
-  vis.add(options, "glow", 0,150).onFinishChange(rerender);
-  vis.add(options, "composition", composites).onFinishChange(rerender);
-  const alpha = vis.addFolder("Alpha");
-  alpha.add(options, "twinkle").onFinishChange(rerender);
-  alpha.add(options, "minAlpha", -2, 2, 0.1).onFinishChange(rerender);
-  alpha.add(options, "maxAlpha", -2, 2, 0.1).onFinishChange(rerender);
-  alpha.add(options, "alphaSpeed", 0, 50, 1).onFinishChange(rerender);
-  alpha.add(options, "alphaVariance", 0, 20, 1).onFinishChange(rerender);
-  const color = vis.addFolder("Color");
-  color.open();
-  color.add(colorType, "type", colorOptions).onFinishChange(rerenderColors);
-  color.addColor(colors, "color1").onFinishChange(rerenderColors);
-  color.addColor(colors, "color2").onFinishChange(rerenderColors);
-  color.addColor(colors, "color3").onFinishChange(rerenderColors);
-  color.addColor(colors, "color4").onFinishChange(rerenderColors);
-  const control = gui.addFolder("Controls");
-  control.add(s,"start");
-  control.add(s,"stop");
+  const pane = new Pane({ title: "Sparticles" });
+  const part = pane.addFolder({ title: "Particles", expanded: true });
+  part.addBinding(options, "count", { min: 1, max: 500, step: 1 });
+  part.addBinding(options, "shape", { options: shapes });
+  part.addBinding(options, "style", { options: styles });
+  part.addBinding(options, "rotate");
+  part.addBinding(options, "align", { label: "align to path" });
+  const bounceBinding = part.addBinding(options, "bounce");
+  part.addBinding(options, "minSize", { min: 1, max: 250, step: 1 });
+  part.addBinding(options, "maxSize", { min: 1, max: 250, step: 1 });
+
+  const anim = pane.addFolder({ title: "Animation", expanded: true });
+  anim.addBinding(options, "direction", { min: 0, max: 360, step: 1 });
+  anim.addBinding(options, "speed", { min: 0, max: 100, step: 0.1 });
+  anim.addBinding(options, "rotation", { min: 0, max: 20, step: 0.1 });
+  const move = anim.addFolder({ title: "Movement", expanded: false });
+  move.addBinding(options, "parallax", { min: 0, max: 100, step: 1 });
+  move.addBinding(options, "drift", { min: 0, max: 20, step: 0.1 });
+  move.addBinding(options, "xVariance", { min: 0, max: 20, step: 0.1 });
+  move.addBinding(options, "yVariance", { min: 0, max: 20, step: 0.1 });
+
+  const plugins = pane.addFolder({ title: "Plugins", expanded: true });
+  plugins.addBinding(options, "chaos", { min: 0, max: 100, step: 1 });
+  const flowBinding = plugins.addBinding(options, "flowField", { label: "flow field" });
+  const adherenceBinding = plugins.addBinding(options, "flowAdherence", {
+    label: "flow adherence",
+    min: 0,
+    max: 100,
+    step: 1,
+  });
+  const flowDebugBinding = plugins.addBinding(options, "flowDebug", { label: "show fields" });
+  const pulseBinding = plugins.addBinding(options, "pulse");
+  plugins.addBinding(options, "pulseDuration", {
+    label: "pulse duration",
+    min: 0.4,
+    max: 8,
+    step: 0.1,
+  });
+  plugins.addBinding(options, "pulseInterval", {
+    label: "pulse interval",
+    min: 0,
+    max: 8,
+    step: 0.1,
+  });
+
+  const spawn = anim.addFolder({ title: "From point", expanded: true });
+  spawn.addBinding(options, "spawnFromPoint");
+  spawn.addBinding(options, "spawnArea", { min: 0, max: 90, step: 1 });
+  const spawnPointsFolder = spawn.addFolder({ title: "spawn points", expanded: true });
+  const addSpawnPoint = spawn.addButton({ title: "add spawn point" });
+  const removeSpawnPoint = spawn.addButton({ title: "remove spawn point" });
+  const pointBinding = {
+    expanded: true,
+    x: { min: 0, max: 100, step: 1 },
+    y: { min: 0, max: 100, step: 1 },
+  };
+  const mountSpawnPoints = () => {
+    spawnPointsFolder.children.slice().forEach(child => child.dispose());
+    spawnPoints.forEach((_, index) => {
+      spawnPointsFolder.addBinding(spawnPoints, index, {
+        label: "point " + (index + 1),
+        ...pointBinding,
+      });
+    });
+    addSpawnPoint.disabled = spawnPoints.length >= 8;
+    removeSpawnPoint.disabled = spawnPoints.length <= 1;
+  };
+  const placeAnotherPoint = () => {
+    const last = spawnPoints[spawnPoints.length - 1];
+    let x = Math.round(last.x + 18);
+    let y = last.y;
+    if (x > 90) {
+      x = 18;
+      y = Math.min(90, Math.round(last.y + 18));
+    }
+    spawnPoints.push({ x: x, y: y });
+  };
+  addSpawnPoint.on("click", () => {
+    if (spawnPoints.length >= 8) return;
+    placeAnotherPoint();
+    mountSpawnPoints();
+    syncSpawnLocations();
+    rerender();
+  });
+  removeSpawnPoint.on("click", () => {
+    if (spawnPoints.length <= 1) return;
+    spawnPoints.pop();
+    mountSpawnPoints();
+    syncSpawnLocations();
+    rerender();
+  });
+  mountSpawnPoints();
+  spawn.addBinding(options, "staggerSpawn", { min: 0, max: 20, step: 0.1 });
+
+  const vis = pane.addFolder({ title: "Visual", expanded: false });
+  vis.addBinding(options, "trails");
+  const trailOpacityBinding = vis.addBinding(options, "trailOpacity", {
+    label: "trail opacity",
+    min: 0,
+    max: 1,
+    step: 0.01,
+  });
+  vis.addBinding(options, "glow", { min: 0, max: 150, step: 1 });
+  vis.addBinding(options, "composition", { options: composites });
+  const alpha = vis.addFolder({ title: "Alpha", expanded: false });
+  alpha.addBinding(options, "twinkle");
+  alpha.addBinding(options, "minAlpha", { min: -2, max: 2, step: 0.1 });
+  alpha.addBinding(options, "maxAlpha", { min: -2, max: 2, step: 0.1 });
+  alpha.addBinding(options, "alphaSpeed", { min: 0, max: 50, step: 1 });
+  alpha.addBinding(options, "alphaVariance", { min: 0, max: 20, step: 1 });
+  const color = vis.addFolder({ title: "Color", expanded: true });
+  color.addBinding(colorType, "type", { options: colorOptions });
+  color.addBinding(colors, "color1", { color: { alpha: true } });
+  color.addBinding(colors, "color2", { color: { alpha: true } });
+  color.addBinding(colors, "color3", { color: { alpha: true } });
+  color.addBinding(colors, "color4", { color: { alpha: true } });
+
+  const control = pane.addFolder({ title: "Controls", expanded: false });
+  control.addButton({ title: "start" }).on("click", () => {
+    if (window.mySparticles) window.mySparticles.start();
+  });
+  control.addButton({ title: "stop" }).on("click", () => {
+    if (window.mySparticles) window.mySparticles.stop();
+  });
+
+  let applying = false;
+  const syncPluginLocks = () => {
+    if (!options.spawnFromPoint && options.pulse) {
+      options.pulse = false;
+      pulseBinding.refresh();
+    }
+    const flowBlocked = !!(options.spawnFromPoint || options.pulse);
+    if (flowBlocked && options.flowField) {
+      options.flowField = false;
+      flowBinding.refresh();
+    }
+    if (options.flowField && options.bounce) {
+      options.bounce = false;
+      bounceBinding.refresh();
+    }
+    if ((flowBlocked || !options.flowField) && options.flowDebug) {
+      options.flowDebug = false;
+      flowDebugBinding.refresh();
+    }
+    pulseBinding.disabled = !options.spawnFromPoint;
+    flowBinding.disabled = flowBlocked;
+    adherenceBinding.disabled = flowBlocked;
+    flowDebugBinding.disabled = flowBlocked || !options.flowField;
+    bounceBinding.disabled = !!options.flowField;
+    trailOpacityBinding.disabled = !options.trails;
+  };
+  pane.on("change", ev => {
+    if (applying) return;
+    applying = true;
+    syncPluginLocks();
+    applying = false;
+    syncColor();
+    syncSpawnLocations();
+    window.updateSpawnDebugDots();
+    if (ev.last) {
+      rerender();
+    }
+  });
+  applying = true;
+  syncPluginLocks();
+  applying = false;
 };
+
+window.initStats();
+window.initGui();
+window.initSparticles();

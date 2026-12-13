@@ -1,5 +1,27 @@
 # Change log
 
+## 2.3.0
+
+- `line` particles are drawn top to bottom, so `align` points them along their path.
+
+- [PLUGINS.md](PLUGINS.md) covers how to register your own plugin and what the hooks do.
+
+- added `trails` (off by default). particles leave a streak behind them. `trailOpacity` (0–1, default `0.08`) is how quickly that streak fades: `0.01` is long, `0.2` is short, `1` is no trail. costs a bit extra, so leave it off if you don't need it.
+
+- `flowField: true` bends particles already travelling in `direction`. each new instance is a different current. `flowAdherence` (default 40) is how far they may bend; the same number bends less than it used to, so bump it if the stream looks too straight. stays off with `spawnFromPoint` or pulse. bounce is ignored; particles can leave and come back.
+
+- flow field no longer piles into a few columns after particles leave the canvas, and the opening frame isn't an empty band.
+
+- added `chaos` (0–100). per-particle wander; import `sparticles/chaos`. `35` still holds a heading; `60`–`70` lets paths roam.
+
+- bounce + chaos no longer stick particles to the wall.
+
+- `align: true` aims the sprite along its path (overrides `rotate`). circles are unchanged.
+
+- pulse, chaos, and the flow field are plugins (`sparticles/pulse`, `sparticles/chaos`, `sparticles/flow-field`). register with `Sparticles.use` before `new Sparticles`; skip the files you don't need.
+
+- `pulse: true` only works with `spawnFromPoint`. `count` is how many particles in one wave. they leave and stay gone until the next pulse.
+
 ## 2.2.0
 
 - **Naming update:** `spawnFromPoint` is now the preferred option name for location-based spawning. `spawnFromCenter` remains fully supported as a backward-compatible alias. If both are provided, `spawnFromPoint` takes precedence.

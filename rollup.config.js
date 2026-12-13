@@ -7,6 +7,7 @@ import pkg from "./package.json";
 
 const dev = process.env.ROLLUP_WATCH;
 const prod = !dev;
+const openPage = process.env.SPARTICLES_OPEN || "/example/vanilla/vanilla.html";
 const banner = () => `/**!
  * Sparticles - ${pkg.description}
  * @version ${pkg.version}
@@ -58,7 +59,7 @@ export default [
         serve({
           contentBase: "",
           host: "localhost",
-          openPage: "/example/vanilla/vanilla.html",
+          openPage: openPage,
           port: 5555,
         }),
       dev && livereload(),
@@ -73,4 +74,37 @@ export default [
       buildDelay: 1000,
     },
   },
+  pluginBundle("src/plugins/pulse.js", "pulse", "SparticlesPulse"),
+  pluginBundle("src/plugins/chaos.js", "chaos", "SparticlesChaos"),
+  pluginBundle("src/plugins/flowField.js", "flow-field", "SparticlesFlowField"),
 ];
+
+function pluginBundle(input, fileBase, globalName) {
+  return {
+    input: input,
+    external: ["sparticles"],
+    output: [
+      {
+        file: "dist/" + fileBase + ".mjs",
+        format: "esm",
+        banner: banner(),
+        paths: { sparticles: "./sparticles.mjs" },
+      },
+      {
+        file: "dist/" + fileBase + ".js",
+        format: "iife",
+        name: globalName,
+        banner: banner(),
+        globals: { sparticles: "Sparticles" },
+      },
+    ],
+    plugins: [
+      babel({
+        babelrc: false,
+        exclude: "node_modules/**",
+        babelHelpers: "bundled",
+      }),
+      filesize(),
+    ],
+  };
+}
