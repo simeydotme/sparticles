@@ -1,5 +1,9 @@
 # Change log
 
+## 2.3.1
+
+- Options are unchanged. An install still gets the library files. The demo site stays in the repo.
+
 ## 2.3.0
 
 - `line` particles are drawn top to bottom, so `align` points them along their path.

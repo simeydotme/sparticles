@@ -4,18 +4,26 @@ Small, fast canvas particles for snow, sparkles, and stars. The base script is w
 
 ## Commands
 
-- `yarn` — install.
-- `yarn build` — write `dist/`. Examples load `dist/`, not `src/`.
-- `yarn dev` — rebuild on change and serve http://localhost:5555/example/vanilla/vanilla.html (base library only).
-- `yarn test` — same server, opens http://localhost:5555/example/test/test.html (reduced harness).
-- `yarn test:logic` — pulse envelope, flow-field math, and a headless motion sim (wrap, bounce, align, chaos, pulse, flow). Imports `dist/`, so run `yarn build` first. Needs Node 18+.
-- `yarn lint` — prettier on `src/**/*.js` and root `*.js`.
+- `yarn` — install the library's dev dependencies. The demo has its own `apps/demo/package.json`; `yarn demo` installs that too.
+- `yarn build` — write `packages/sparticles/dist/`. Repo-root `dist` is a symlink to that folder. Examples load `dist/`, not `src/`.
+- `yarn dev` — rebuild on change and serve http://localhost:5555/packages/sparticles/example/vanilla/vanilla.html (base library only).
+- `yarn test` — same server, opens http://localhost:5555/packages/sparticles/example/test/test.html (reduced harness).
+- `yarn test:logic` — pulse envelope, flow-field math, and a headless motion sim (wrap, bounce, align, chaos, pulse, flow). Imports `packages/sparticles/dist/`, so run `yarn build` first. Needs Node 18+.
+- `yarn lint` — prettier on `packages/sparticles/src/**/*.js`, root `*.js`, and `packages/sparticles/*.js`.
+- `yarn demo` — build the library, copy `dist/` into the demo, and serve the site.
+- `yarn demo:build` — production build of `apps/demo`. That build also builds the library first.
+
+## Layout
+
+The library is `packages/sparticles`. The demo site is `apps/demo`. Root `README.md` and `PLUGINS.md` symlink to the copies in the library folder.
+
+The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` and `README.md` are symlinks into `packages/sparticles`. npm pack does not follow those links, so `prepack` copies the real `dist/`, `README.md`, and `src/sparticles.js` into the tarball and `postpack` restores the symlinks. An install does not include `apps/` or `packages/sparticles/example`.
 
 ## What stays in the base
 
-Add an option to `src/sparticles.js` and `src/sparticle.js` only when every user should pay for it. `align` is base: it reads velocity the core already has.
+Add an option to `packages/sparticles/src/sparticles.js` and `packages/sparticles/src/sparticle.js` only when every user should pay for it. `align` is base: it reads velocity the core already has.
 
-Pulse, chaos, and the flow field live in `src/plugins/` and build to `dist/<name>.mjs` plus `dist/<name>.js`. They are not imported by the core. Register with `Sparticles.use` before `new Sparticles`. The hook contract is the comment on `Sparticles.use` in `src/sparticles.js`.
+Pulse, chaos, and the flow field live in `packages/sparticles/src/plugins/` and build to `dist/<name>.mjs` plus `dist/<name>.js`. They are not imported by the core. Register with `Sparticles.use` before `new Sparticles`. The hook contract is the comment on `Sparticles.use` in `packages/sparticles/src/sparticles.js`.
 
 With no enabled plugin, `instance.modules` stays null and the frame keeps the original update path. A plugin that is loaded but turned off (`pulse: false`, `chaos: 0`, `flowField: false`) must stay off that path.
 
@@ -23,17 +31,19 @@ Chaos is order 20 and the flow field is order 10, so chaos deviates after the fi
 
 ## Demos
 
-`example/vanilla` is the smoke demo: default constructor, base bundle, no plugin scripts. Leave it that way.
+`packages/sparticles/example/vanilla` is the smoke demo: default constructor, base bundle, no plugin scripts. Leave it that way.
 
-`example/test` is the reduced case. A new or changed option or plugin gets a Tweakpane control in `example/test/test.js` in the same change. `yarn test` serves that page. Judge a visual change there after a build: move the control, watch the canvas. `yarn test:logic` does not cover rendering.
+`packages/sparticles/example/test` is the reduced case. A new or changed option or plugin gets a Tweakpane control in `packages/sparticles/example/test/test.js` in the same change. `yarn test` serves that page. Judge a visual change there after a build: move the control, watch the canvas. `yarn test:logic` does not cover rendering.
 
-`example/esm`, `example/jquery`, `example/svelte`, and `example/sveltekit` follow the constructor and the import path. Update those when the constructor or the import path changes.
+`example/esm`, `example/jquery`, `example/svelte`, and `example/sveltekit` (under `packages/sparticles/example`) follow the constructor and the import path. Update those when the constructor or the import path changes.
+
+The public demo is `apps/demo`. It is not the smoke demo. A new option still gets a harness control. The demo's preset list and control panel should gain that option in the same change when the option is meant to be shown on sparticlesjs.dev.
 
 ## Builds
 
-`rollup.config.js` builds `src/sparticles.js` to `dist/sparticles.esm.js`, `dist/sparticles.mjs` (package `main`), `dist/sparticles.js` (global `Sparticles`), and `dist/sparticles.min.js`. Plugin inputs are separate. They mark `sparticles` external, so the core is not copied into them. ESM plugins import `./sparticles.mjs` and call `Sparticles.use`. IIFE plugins expect the global and must be loaded after `sparticles.js`.
+`packages/sparticles/rollup.config.js` builds `src/sparticles.js` to `dist/sparticles.esm.js`, `dist/sparticles.mjs` (package `main`), `dist/sparticles.js` (global `Sparticles`), and `dist/sparticles.min.js`. Plugin inputs are separate. They mark `sparticles` external, so the core is not copied into them. ESM plugins import `./sparticles.mjs` and call `Sparticles.use`. IIFE plugins expect the global and must be loaded after `sparticles.js`.
 
-Babel targets live in `babel.config.js`. Match the syntax already in `src/`.
+Babel targets live in `packages/sparticles/babel.config.js`. Match the syntax already in `src/`.
 
 ## Changelog
 
@@ -52,4 +62,5 @@ Babel targets live in `babel.config.js`. Match the syntax already in `src/`.
 - Pulse runs only with `spawnFromPoint`. It rises over the first quarter of `pulseDuration` and falls over the other three quarters, then waits `pulseInterval`. `count` is the particles in one pulse. A particle that leaves stays parked until a later pulse emits it. Do not keep a budget across the quiet gap; that respawns the next leaver immediately. Particles already moving are not removed when the rate drops.
 - With `spawnFromPoint`, `direction` is ignored. Chaos must wander around the outward heading, which is assigned after `setup`. Capturing velocity inside `setup` pulls the first burst into one teardrop.
 - `align` overrides `rotate` and aims the sprite along `dx`/`dy` plus this frame's drift step. Circles skip that rotation.
-- `yarn test:logic` reads `dist/`. A failing import there is a stale build until you have rebuilt. `yarn dev` / `yarn test` also rewrite `dist/` without minifying `sparticles.min.js`; run `yarn build` before publishing.
+- `yarn test:logic` reads `packages/sparticles/dist/`. A failing import there is a stale build until you have rebuilt. `yarn dev` / `yarn test` also rewrite `dist/` without minifying `sparticles.min.js`; run `yarn build` before publishing.
+- The demo copies `packages/sparticles/dist` into `apps/demo/vendor` at the start of `yarn demo` and `yarn demo:build`. It does not depend on the npm package. `apps/demo/vendor` is generated.

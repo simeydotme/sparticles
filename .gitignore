@@ -55,6 +55,17 @@ typings/
 # Yarn Integrity file
 .yarn-integrity
 
+# Created only while npm pack materializes the dist/README symlinks
+.pack-state.json
+
+# Demo build output (library dist is copied here, then Vite writes dist/)
+apps/demo/vendor
+apps/demo/dist
+apps/demo/.netlify
+
+# Local clones used while restructuring
+.scratch
+
 # dotenv environment variables file
 .env
 

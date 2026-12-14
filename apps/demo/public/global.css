@@ -1,0 +1,212 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+body {
+  color: #eee;
+  background: rgb(27, 31, 36);
+	margin: 0;
+	padding: 8px;
+	box-sizing: border-box;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Istok Web", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;;
+}
+
+a, .octo {
+  color: lightskyblue;
+  fill: lightskyblue;
+  transition: all 0.3s ease;
+}
+
+a:visited {
+  color: cornflowerblue;
+  fill: cornflowerblue;
+}
+
+a:hover {
+  color: lightgreen;
+  fill: lightgreen;
+  text-decoration: none;
+}
+
+label {
+	display: block;
+}
+
+input, button, select, textarea {
+	font-family: inherit;
+	font-size: inherit;
+	padding: 0.2em 0.4em;
+	margin: 0;
+	border: 1px solid rgba(0, 0, 0, 0.8);
+  border-radius: 5px;
+  display: inline-block;
+  background: #444;
+  color: white;
+}
+
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("./img/select-arrow.svg");
+  background-size: 0.8em;
+  background-position: right 0.7em top 54%;
+  background-repeat: no-repeat;
+  padding: 0.3em 1.5em 0.2em 0.5em;
+  border-radius: 100px;
+}
+
+input:disabled {
+	color: #ccc;
+}
+
+input:focus {
+  color: rgb(122, 255, 211);
+}
+
+input[type="range"] {
+	height: 0;
+}
+
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  -webkit-appearance: none;
+  margin: 0; 
+}
+
+input[type=number] {
+  -moz-appearance:textfield;
+}
+
+input[type="color"],
+.color-holder {
+  cursor: pointer;
+}
+
+button {
+  color: rgb(255, 255, 255);
+	background-color: #555;
+	padding: 0.2em 0.6em;
+  outline: none;
+  transition: all 0.2s ease;
+  border-radius: 3px;
+  box-shadow: inset 0 5px 5px rgba(255,255,255,0.05), inset 0 -5px 5px rgba(0,0,0,0.1);
+  cursor: pointer;
+  min-height: 25px;
+}
+
+button:disabled {
+	color: #999;
+}
+
+button:not(:disabled):active,
+button:not(:disabled):hover {
+  background-color: #ddd;
+  border-color: #ddd;
+  color: #222;
+}
+
+button:focus {
+	border-color: #666;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: rgba(247, 90, 0, 0);
+  border: none;
+  position: relative;
+  margin: 0;
+  display: block;
+}
+
+input[type=range]:focus {
+  outline: none;
+}
+
+input[type=range]::-moz-range-thumb {
+  box-shadow: none;
+  border: none;
+  height: 1.6em;
+  width: 1em;
+  border-radius: 2px;
+  background: #ccc;
+  cursor: pointer;
+  opacity: 0;
+}
+
+input[type=range]:focus::-moz-range-thumb {
+  background: rgb(122, 255, 211);
+}
+
+input[type=range]::-webkit-slider-thumb {
+  box-shadow: none;
+  border: none;
+  height: 1.6em;
+  width: 0.7em;
+  border-radius: 2px;
+  background: #ccc;
+  cursor: pointer;
+  opacity: 0;
+}
+
+input[type=range]:focus::-webkit-slider-thumb {
+  background: rgb(122, 255, 211);
+}
+
+input[type=range]::-ms-thumb {
+  box-shadow: none;
+  border: none;
+  height: 1.6em;
+  width: 0.7em;
+  border-radius: 2px;
+  background: #ccc;
+  cursor: pointer;
+  opacity: 0;
+}
+
+input[type=range]:focus::-ms-thumb {
+  background: rgb(122, 255, 211);
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+  opacity: 0;
+}
+
+input[type=range]::-moz-range-track {
+  opacity: 0;
+}
+
+input[type=range]::-ms-track {
+  opacity: 0;
+}
+
+input[type=checkbox] {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 1.6em;
+  height: 1.6em;
+  margin: 0;
+  position: relative;
+  border-radius: 5px;
+}
+
+svg {
+  max-height: 100%;
+  max-width: 100%;
+}

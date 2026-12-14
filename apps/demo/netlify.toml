@@ -1,0 +1,10 @@
+# Site base directory: apps/demo
+# The command installs from the repo root, builds the library, copies dist
+# into vendor/, then builds this Vite app. `publish` is relative to this folder.
+[build]
+  command = "cd ../.. && yarn install --frozen-lockfile && yarn --cwd apps/demo install --frozen-lockfile && yarn --cwd apps/demo build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  YARN_VERSION = "1.22.22"
