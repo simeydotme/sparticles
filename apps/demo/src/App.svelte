@@ -176,7 +176,7 @@
   });
 </script>
 
-<main use:setNode use:addStats>
+<main class:comet={$selectedPreset === "Comet Trails"} use:setNode use:addStats>
   <section class="overlay">
     <h1>Sparticles</h1>
     <p>
@@ -222,9 +222,10 @@
           {/each}
         </select>
       </div>
-      {#if showPhoto && ui.author}
-        <span class="credit">
-          <a href={creditHref(ui)} target="_blank" rel="noreferrer">Photo by {ui.author}</a>{#if ui.license}, {ui.license}{/if}
+      {#if ui.author}
+        <span class="credit" class:credit-off={!showPhoto} aria-hidden={showPhoto ? undefined : true}>
+          <a href={creditHref(ui)} target="_blank" rel="noreferrer" tabindex={showPhoto ? undefined : -1}>
+            Photo by {ui.author}</a>{#if ui.license}, {ui.license}{/if}
           {#if ui.source}on {ui.source}{/if}
         </span>
       {/if}
@@ -272,6 +273,16 @@
     margin: 0;
   }
 
+  /* Solid through 40% of the canvas height, fully hidden by 60%. */
+  main.comet :global(canvas.sparticles) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+
   .overlay {
     text-align: right;
     text-shadow: 1px 1px 1px black;
@@ -305,6 +316,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 2.3em;
   }
 
   .dock-label {
@@ -487,6 +499,12 @@
   .credit {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
     font-size: 12px;
+    line-height: 1.35;
+    min-height: 1.35em;
+  }
+
+  .credit-off {
+    visibility: hidden;
   }
 
   .color-holder {

@@ -54,11 +54,10 @@ export const BACKGROUNDS = {
     image: "./img/bg/night.jpg",
     color: "#070b16",
   },
-  "Aligned Needles": {
-    author: "W.carter",
-    url: "https://commons.wikimedia.org/wiki/File:New_ice_cracking_on_stone_as_tide_goes_out_at_Govik.jpg",
-    source: "Wikimedia Commons",
-    license: "CC BY-SA 4.0",
+  "Cracked Ice": {
+    author: "Viktoriia Ananeva",
+    url: "https://unsplash.com/photos/cracked-ice-surface-with-blue-veins-and-white-streaks-t6MymBgZoRg",
+    source: "Unsplash",
     image: "./img/bg/ice.jpg",
     color: "#101820",
   },
@@ -69,20 +68,19 @@ export const BACKGROUNDS = {
     image: "./img/bg/murky.jpg",
     color: "#0c160c",
   },
-  Crosscurrent: {
-    author: "presmd",
-    url: "https://commons.wikimedia.org/wiki/File:Attic,_Gresham_Estate.jpg",
-    source: "Wikimedia Commons",
-    license: "CC BY-SA 2.0",
-    image: "./img/bg/attic.jpg",
-    color: "#1a140e",
+  "Dusty Attic": {
+    author: "Daniel Boberg",
+    url: "https://unsplash.com/photos/a-wooden-walkway-with-a-light-at-the-end-5cW97Ityt1w",
+    source: "Unsplash",
+    image: "./img/bg/dusty.jpg",
+    color: "#14110e",
   },
   Heartbeat: {
-    author: "Luke Chesser",
-    url: "https://unsplash.com/photos/CxBx_J3yp9g",
+    author: "Ehsan Moin",
+    url: "https://unsplash.com/photos/a-blurry-image-of-a-blue-and-pink-background-EXCf2r0SxMY",
     source: "Unsplash",
     image: "./img/bg/blush.jpg",
-    color: "#2a1020",
+    color: "#e567a6",
   },
 };
 
