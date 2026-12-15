@@ -31,6 +31,7 @@
     "test:logic": "node --test packages/sparticles/test/logic.mjs packages/sparticles/test/sim.mjs",
     "demo": "yarn --cwd apps/demo install && yarn --cwd apps/demo dev",
     "demo:build": "yarn --cwd apps/demo install --frozen-lockfile && yarn --cwd apps/demo build",
+    "demo:deploy": "yarn --cwd apps/demo deploy",
     "lint": "yarn -s lint-code && yarn -s lint-config",
     "lint-code": "echo '\n✨  linting source code...\n' && prettier --write 'packages/sparticles/src/**/*.js'",
     "lint-config": "echo '\n✨  linting config files...\n' && prettier --write '*.js' 'packages/sparticles/*.js' && echo ''",

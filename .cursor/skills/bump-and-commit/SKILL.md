@@ -31,13 +31,13 @@ Library changes only. Demo preset settings, photos, credits, and dock CSS never 
 
 ## Build
 
-If `packages/sparticles/src` changed, run `yarn build` before staging. The published files are `packages/sparticles/dist`, and `yarn dev` does not minify `sparticles.min.js`. A demo-only change does not need a library build.
+After both `package.json` versions are written, run `yarn build` before staging. Do this on every bump, including a demo-only patch. The banners in `packages/sparticles/dist` carry that version, and `yarn dev` does not minify `sparticles.min.js`. Stage `packages/sparticles/dist` with the bump. Root `dist` is a symlink to that folder.
 
 ## Stage
 
 Do not update git config. Do not skip hooks.
 
-Leave out secrets (`.env`, credentials), `apps/demo/vendor`, `apps/demo/dist`, `node_modules`, `.netlify`, `.claude`, and `.cursor/mcp.json`.
+Leave out secrets (`.env`, credentials), `apps/demo/vendor`, `apps/demo/dist`, `node_modules`, `.netlify`, `.claude`, and `.cursor/mcp.json`. Include `packages/sparticles/dist`.
 
 If a library fix and an unrelated experiment are mixed, stage only the release and say what was left out. Do not make an empty commit.
 

@@ -12,6 +12,7 @@ Small, fast canvas particles for snow, sparkles, and stars. The base script is w
 - `yarn lint` — prettier on `packages/sparticles/src/**/*.js`, root `*.js`, and `packages/sparticles/*.js`.
 - `yarn demo` — build the library, copy `dist/` into the demo, and serve the site.
 - `yarn demo:build` — production build of `apps/demo`. That build also builds the library first.
+- `yarn demo:deploy` — run `apps/demo`'s `deploy` script. That builds the library, copies it into the demo, builds the site, and uploads a Netlify draft. It does not publish. Publish the draft from the Netlify admin.
 
 ## Layout
 
