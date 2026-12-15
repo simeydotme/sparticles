@@ -63,6 +63,12 @@ apps/demo/vendor
 apps/demo/dist
 apps/demo/.netlify
 
+# Local tool state at the repo root (Netlify CLI cache, installed skills, editor MCP)
+.claude
+.netlify
+.cursor/*
+!.cursor/skills/
+
 # Local clones used while restructuring
 .scratch
 
