@@ -636,7 +636,8 @@ Sparticles.prototype.offScreenCanvas.star = function(style, color, canvas) {
 
 /**
  * create, setup and render an offscreen canvas for a
- * Custom Image Particle of the given color
+ * Custom Image Particle of the given color.
+ * A glow, when set, is baked into this sprite once, same as the built-in shapes.
  * @param {HTMLImageElement} image - the image element that has loaded
  * @param {String} color - the color to fill/stroke with
  * @param {HTMLCanvasElement} canvas - the canvas element
@@ -645,12 +646,34 @@ Sparticles.prototype.offScreenCanvas.star = function(style, color, canvas) {
 Sparticles.prototype.drawOffscreenCanvasForImage = function(image, color, canvas) {
   const size = image.width;
   const ctx = canvas.getContext("2d");
-  canvas.width = size;
-  canvas.height = size;
-  ctx.drawImage(image, 0, 0, size, size, 0, 0, size, size);
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, size, size);
+  const glow = this.getGlowSize(size);
+  // Shape sprites are drawn at maxSize and then scaled to the particle.
+  // Scale the halo into this image's pixels so the same `glow` reads the
+  // same size on screen. Tint before the shadow: blurring the tint rect
+  // would follow the image box instead of the art's alpha.
+  const shapeSize = this.getOffscreenCanvasSize() || size || 1;
+  const glowSize = glow && size ? glow * (size / shapeSize) : 0;
+  const canvasSize = Math.ceil(size + glowSize);
+  canvas.width = canvasSize;
+  canvas.height = canvasSize;
+
+  const tinted = glowSize ? document.createElement("canvas") : canvas;
+  const tctx = glowSize ? tinted.getContext("2d") : ctx;
+  if (glowSize) {
+    tinted.width = size;
+    tinted.height = size;
+  }
+  tctx.drawImage(image, 0, 0, size, size, 0, 0, size, size);
+  tctx.globalCompositeOperation = "source-atop";
+  tctx.fillStyle = color;
+  tctx.fillRect(0, 0, size, size);
+
+  if (glowSize) {
+    const offset = (canvasSize - size) / 2;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = glowSize / 2;
+    ctx.drawImage(tinted, offset, offset);
+  }
   return canvas;
 };
 

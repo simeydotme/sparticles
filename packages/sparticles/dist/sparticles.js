@@ -1,6 +1,6 @@
 /**!
  * Sparticles - Lightweight, High Performance Particles in Canvas
- * @version 2.3.1
+ * @version 2.4.0
  * @license MPL-2.0
  * @author simeydotme <simey.me@gmail.com>
  * @website http://sparticlesjs.dev
@@ -1628,7 +1628,8 @@ var Sparticles = (function () {
   };
   /**
    * create, setup and render an offscreen canvas for a
-   * Custom Image Particle of the given color
+   * Custom Image Particle of the given color.
+   * A glow, when set, is baked into this sprite once, same as the built-in shapes.
    * @param {HTMLImageElement} image - the image element that has loaded
    * @param {String} color - the color to fill/stroke with
    * @param {HTMLCanvasElement} canvas - the canvas element
@@ -1639,12 +1640,36 @@ var Sparticles = (function () {
   Sparticles.prototype.drawOffscreenCanvasForImage = function (image, color, canvas) {
     var size = image.width;
     var ctx = canvas.getContext("2d");
-    canvas.width = size;
-    canvas.height = size;
-    ctx.drawImage(image, 0, 0, size, size, 0, 0, size, size);
-    ctx.globalCompositeOperation = "source-atop";
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, size, size);
+    var glow = this.getGlowSize(size); // Shape sprites are drawn at maxSize and then scaled to the particle.
+    // Scale the halo into this image's pixels so the same `glow` reads the
+    // same size on screen. Tint before the shadow: blurring the tint rect
+    // would follow the image box instead of the art's alpha.
+
+    var shapeSize = this.getOffscreenCanvasSize() || size || 1;
+    var glowSize = glow && size ? glow * (size / shapeSize) : 0;
+    var canvasSize = Math.ceil(size + glowSize);
+    canvas.width = canvasSize;
+    canvas.height = canvasSize;
+    var tinted = glowSize ? document.createElement("canvas") : canvas;
+    var tctx = glowSize ? tinted.getContext("2d") : ctx;
+
+    if (glowSize) {
+      tinted.width = size;
+      tinted.height = size;
+    }
+
+    tctx.drawImage(image, 0, 0, size, size, 0, 0, size, size);
+    tctx.globalCompositeOperation = "source-atop";
+    tctx.fillStyle = color;
+    tctx.fillRect(0, 0, size, size);
+
+    if (glowSize) {
+      var offset = (canvasSize - size) / 2;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glowSize / 2;
+      ctx.drawImage(tinted, offset, offset);
+    }
+
     return canvas;
   };
   /**

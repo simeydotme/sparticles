@@ -1,41 +1,30 @@
-import { Pane } from "../../../node_modules/tweakpane/dist/tweakpane.js";
+import { Pane } from "../../../../node_modules/tweakpane/dist/tweakpane.js";
 
 let colorType = {
-  type: "single",
+  type: "multi",
 };
 
 let colors = {
-  color1: "rgba(244,0,0,1)",
-  color2: "rgba(252,248,230,1)",
-  color3: "rgba(255,227,241,1)",
-  color4: "rgba(230,248,255,1)",
+  color1: "rgba(255,77,109,1)",
+  color2: "rgba(255,209,102,1)",
+  color3: "rgba(94,234,212,1)",
+  color4: "rgba(139,140,255,1)",
 };
 
 let options = {
   alphaSpeed: 3,
   alphaVariance: 8,
-  color: colors.color1,
+  color: [colors.color1, colors.color2, colors.color3, colors.color4],
   randomColorCount: 7,
   composition: "source-over",
   trails: false,
   trailOpacity: 0.08,
   bounce: false,
-  count: 200,
+  count: 48,
   direction: 180,
   drift: 0,
-  glow: 0,
-  imageUrl: [
-    "./snowflake.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-    "./star.png",
-  ],
+  glow: 22,
+  imageUrl: ["./blob-1.svg", "./blob-2.svg", "./blob-3.svg", "./blob-4.svg"],
   maxAlpha: 1,
   maxSize: 50,
   minAlpha: 1,
@@ -44,7 +33,7 @@ let options = {
   rotate: false,
   align: false,
   rotation: 0,
-  shape: "star",
+  shape: "image",
   speed: 1,
   spawnArea: 20,
   spawnLocations: [[50, 50]],
@@ -328,7 +317,7 @@ window.initGui = function() {
   const addSpawnPoint = spawn.addButton({ title: "add spawn point" });
   const removeSpawnPoint = spawn.addButton({ title: "remove spawn point" });
   const pointBinding = {
-    expanded: true,
+    picker: "inline",
     x: { min: 0, max: 100, step: 1 },
     y: { min: 0, max: 100, step: 1 },
   };

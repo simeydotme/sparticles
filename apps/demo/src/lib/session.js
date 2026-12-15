@@ -1,5 +1,5 @@
 import { get, writable } from "svelte/store";
-import { BACKGROUNDS, color } from "./backgrounds.js";
+import { BACKGROUNDS, color, showBackground } from "./backgrounds.js";
 import { options } from "./options.js";
 import { PRESETS, clonePreset } from "./presets.js";
 
@@ -10,9 +10,6 @@ export function canonicalPreset(name) {
     return "";
   }
   const trimmed = String(name).replace(/_/g, " ").trim();
-  if (trimmed.toLowerCase() === "vanilla") {
-    return "none";
-  }
   if (Object.prototype.hasOwnProperty.call(PRESETS, trimmed)) {
     return trimmed;
   }
@@ -30,8 +27,8 @@ export function selectPreset(name) {
   selectedPreset.set(key);
   options.set(clonePreset(key));
   const bg = BACKGROUNDS[key] || BACKGROUNDS.none;
-  if (!bg.image) {
-    color.set(bg.color || BACKGROUNDS.none.color);
+  if (bg.color) {
+    color.set(bg.color);
   }
 }
 
@@ -84,18 +81,16 @@ export function loadSession() {
 
   const savedName = canonicalPreset(localStorage.getItem("savedPreset") || "");
   const raw = localStorage.getItem("savedOptions");
-  if (savedName) {
+  if (!savedName) {
+    selectPreset("none");
+  } else if (raw) {
     selectedPreset.set(savedName);
-  }
-  if (raw) {
     try {
       options.set(normalizeStored(JSON.parse(raw)));
     } catch {
-      if (savedName) {
-        selectPreset(savedName);
-      }
+      selectPreset(savedName);
     }
-  } else if (savedName) {
+  } else {
     selectPreset(savedName);
   }
 
@@ -103,10 +98,15 @@ export function loadSession() {
   if (savedColor) {
     color.set(savedColor);
   }
+  const savedPhoto = localStorage.getItem("savedShowBackground");
+  if (savedPhoto === "0" || savedPhoto === "1") {
+    showBackground.set(savedPhoto === "1");
+  }
 }
 
 export function persistSession() {
   localStorage.setItem("savedOptions", JSON.stringify(get(options)));
   localStorage.setItem("savedPreset", get(selectedPreset));
   localStorage.setItem("savedColor", get(color));
+  localStorage.setItem("savedShowBackground", get(showBackground) ? "1" : "0");
 }

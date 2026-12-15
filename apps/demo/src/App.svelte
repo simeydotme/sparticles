@@ -7,7 +7,7 @@
   import "../vendor/flow-field.mjs";
   import octocat from "./assets/github.svg?raw";
   import Controls from "./Controls.svelte";
-  import { BACKGROUNDS, color } from "./lib/backgrounds.js";
+  import { BACKGROUNDS, color, showBackground } from "./lib/backgrounds.js";
   import { formatJson, mergeSparticlesOptionsImport, optionsDeltaFromSparticlesDefaults } from "./lib/importExport.js";
   import { options } from "./lib/options.js";
   import { PRESETS } from "./lib/presets.js";
@@ -26,6 +26,21 @@
   let ready = $state(false);
 
   let ui = $derived(BACKGROUNDS[$selectedPreset] || BACKGROUNDS.none);
+  let showPhoto = $derived(Boolean(ui.image) && $showBackground);
+
+  function toggleBackground() {
+    showBackground.update((on) => !on);
+  }
+
+  function creditHref(bg) {
+    if (!bg.url) {
+      return "";
+    }
+    if (bg.source === "Unsplash") {
+      return `${bg.url}?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText`;
+    }
+    return bg.url;
+  }
 
   function track() {
     if (typeof window.gtag === "function") {
@@ -147,6 +162,7 @@
     $options;
     $selectedPreset;
     $color;
+    $showBackground;
     if (!ready) {
       return;
     }
@@ -175,14 +191,25 @@
 
   {#if !isMobile}
     <Controls onsave={openExportJson} onload={openImportJson} />
-    {#if ui.image}
+    {#if showPhoto}
       <div class="background" style="background-image: url({ui.image});"></div>
     {:else}
       <div class="background" style="background-color: {$color};"></div>
     {/if}
     <div class="dock">
       <div class="dock-row">
-        {#if !ui.image}
+        {#if ui.image}
+          <button
+            type="button"
+            class="bg-toggle"
+            class:on={showPhoto}
+            aria-pressed={showPhoto}
+            title={showPhoto ? "Hide the background photo" : "Show the background photo"}
+            onclick={toggleBackground}>
+            photo
+          </button>
+        {/if}
+        {#if !showPhoto}
           <span class="dock-label">background</span>
           <label class="color-holder" title="change background color for preview">
             <input class="color-input" type="color" bind:value={$color} />
@@ -195,12 +222,10 @@
           {/each}
         </select>
       </div>
-      {#if ui.author}
+      {#if showPhoto && ui.author}
         <span class="credit">
-          <a href="{ui.url}?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText" target="_blank" rel="noreferrer">
-            Photo by {ui.author}
-          </a>
-          on Unsplash
+          <a href={creditHref(ui)} target="_blank" rel="noreferrer">Photo by {ui.author}</a>{#if ui.license}, {ui.license}{/if}
+          {#if ui.source}on {ui.source}{/if}
         </span>
       {/if}
     </div>
@@ -284,6 +309,22 @@
 
   .dock-label {
     color: #ddd;
+  }
+
+  .bg-toggle {
+    font: inherit;
+    color: #ddd;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 3px;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+
+  .bg-toggle.on {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .exportsettings {

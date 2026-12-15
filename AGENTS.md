@@ -47,7 +47,11 @@ Babel targets live in `packages/sparticles/babel.config.js`. Match the syntax al
 
 ## Changelog
 
-`CHANGELOG.md`, newest section on top. User-facing: new and changed options, what to edit if the look or the units moved. Skip implementation (filters, canvases, rounding, sample grids). Skip file lists. Version headings match `package.json` when you release. Until then, notes go under `Unreleased`. Match the voice of the current Unreleased / 1.1.0 entries.
+`CHANGELOG.md`, newest section on top. Library changes only: new and changed options, what to edit if the look or the units moved. Skip the demo app in `apps/demo`, unless the change is a repo-level architectural shift. Skip `packages/sparticles/example/test`. Skip implementation (filters, canvases, rounding, sample grids). Skip file lists. Version headings match `package.json` when you release. Until then, notes go under `Unreleased`. Match the voice of the current Unreleased / 1.1.0 entries.
+
+Git tags are the version alone, `2.4.0`, not `v2.4.0`.
+
+A release that only changes `apps/demo` or `packages/sparticles/example/test` is a patch. A minor bump is for a non-breaking library change. A major bump is for a breaking library change, or a significant design or architecture change.
 
 ## Gotchas
 

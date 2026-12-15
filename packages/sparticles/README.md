@@ -583,7 +583,7 @@ When greater than 0 (and [spawnFromPoint](#spawnFromPoint) is true), the initial
 - Default: `0`
 - Range: `0 - 50`
 
-Glow (or shadow) effect around the particle. This will not affect images.
+Glow (or shadow) effect around the particle, including image and SVG shapes. Raising it shrinks the shape to leave room for the halo.
 
 ## `twinkle`
 - Type: `Boolean`

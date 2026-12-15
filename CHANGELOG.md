@@ -1,5 +1,9 @@
 # Change log
 
+## 2.4.0
+
+- `glow` applies to image and SVG shapes. The halo matches the built-in shapes, and the image shrinks to leave room for it, same as a circle. A setup that already set `glow` on an image will start to show that halo.
+
 ## 2.3.1
 
 - Options are unchanged. An install still gets the library files. The demo site stays in the repo.
