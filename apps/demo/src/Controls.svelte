@@ -67,7 +67,7 @@
     <Group name="Settings" visible>
       <Row name="count" type="number" props={{ min: 1, max: 1000 }} />
 
-      <Group name="Shape">
+      <Group name="Shape" visible>
         <Row name="shape" type="list" props={{ values: enums.shapes }} />
         {#if $options.shape === "image"}
           <Row name="imageUrl" type="string" />
@@ -81,6 +81,27 @@
       </Group>
 
       <Group name="Animation">
+        <Group name="Motion">
+          <Row name="bounce" type="boolean" />
+          <Row name="direction" type="number" props={{ min: 0, max: 360, step: 10 }} />
+          <Row name="speed" type="number" props={{ min: 0, max: 100, step: 0.05 }} />
+          <Row name="parallax" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
+          <Row name="drift" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
+          <Row name="xVariance" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
+          <Row name="yVariance" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
+        </Group>
+        <Group name="Rotation">
+          <Row name="align" type="boolean" />
+          <Row name="rotate" type="boolean" />
+          <Row name="rotation" type="number" props={{ min: 0, max: 20, step: 0.1 }} />
+        </Group>
+        <Group name="Alpha">
+          <Row name="twinkle" type="boolean" />
+          <Row name="minAlpha" type="number" props={{ min: -2, max: 2, step: 0.1 }} />
+          <Row name="maxAlpha" type="number" props={{ min: -2, max: 2, step: 0.1 }} />
+          <Row name="alphaSpeed" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
+          <Row name="alphaVariance" type="number" props={{ min: 0, max: 100 }} />
+        </Group>
         <Group name="Spawning">
           <Row name="spawnFromPoint" type="boolean" />
           <Row name="spawnArea" type="number" props={{ min: 0, max: 90, step: 1 }} />
@@ -120,30 +141,8 @@
             </div>
           </Group>
         </Group>
-
-        <Group name="Motion">
-          <Row name="bounce" type="boolean" />
-          <Row name="direction" type="number" props={{ min: 0, max: 360, step: 10 }} />
-          <Row name="speed" type="number" props={{ min: 0, max: 100, step: 0.05 }} />
-          <Row name="parallax" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-          <Row name="drift" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-          <Row name="xVariance" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-          <Row name="yVariance" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-        </Group>
-        <Group name="Rotation">
-          <Row name="align" type="boolean" />
-          <Row name="rotate" type="boolean" />
-          <Row name="rotation" type="number" props={{ min: 0, max: 20, step: 0.1 }} />
-        </Group>
-        <Group name="Alpha">
-          <Row name="twinkle" type="boolean" />
-          <Row name="minAlpha" type="number" props={{ min: -2, max: 2, step: 0.1 }} />
-          <Row name="maxAlpha" type="number" props={{ min: -2, max: 2, step: 0.1 }} />
-          <Row name="alphaSpeed" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-          <Row name="alphaVariance" type="number" props={{ min: 0, max: 100 }} />
-        </Group>
       </Group>
-      <Group name="Plugins" visible>
+      <Group name="Plugins">
         <Group name="Chaos">
           <Row name="chaos" type="number" props={{ min: 0, max: 100, step: 1 }} />
         </Group>
@@ -162,7 +161,8 @@
           <Row name="parallaxBlur" type="number" props={{ min: 0, max: 24, step: 1 }} />
           <Row name="parallaxAlpha" type="number" props={{ min: 0, max: 1, step: 0.01 }} />
           <div class="hint">
-            parallax blur softens larger particles. parallax alpha multiplies their fade while blur is on. parallax changes their speed.
+            parallax blur softens larger particles. parallax alpha multiplies their fade while blur
+            is on. parallax changes their speed.
           </div>
         </Group>
       </Group>
