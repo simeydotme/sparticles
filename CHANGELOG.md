@@ -1,6 +1,6 @@
 # Change log
 
-## Unreleased
+## 2.5.0
 
 - added `character` as a `shape`. Set `characters` to the glyphs to draw. Each item keeps only its first character. The sprite is baked once per color in the system font, same as an image. `style` does not apply. An empty list draws `"*"`.
 

@@ -31,7 +31,7 @@ For those occasions when you just _gotta_ have sparkles, snow, or stars.
 <br>
 
 <a href="https://sparticlesjs.dev/" target="_blank" rel="noopener noreferrer">
-  <img src="https://raw.githubusercontent.com/simeydotme/sparticles/master/packages/sparticles/example/banner.gif" alt="Sparticles banner: stars, comet trails, bursts, snow and ice" width="640">
+  <img src="https://raw.githubusercontent.com/simeydotme/sparticles/master/packages/sparticles/example/example.gif" alt="Sparticles banner: stars, comet trails, bursts, snow and ice" width="640">
 </a>
 
 </div>
