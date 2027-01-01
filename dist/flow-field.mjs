@@ -1,6 +1,6 @@
 /**!
  * Sparticles - Lightweight, High Performance Particles in Canvas
- * @version 2.5.1
+ * @version 2.5.2
  * @license MPL-2.0
  * @author simeydotme <simey.me@gmail.com>
  * @website http://sparticlesjs.dev
@@ -13,32 +13,26 @@ var FIELD_COUNT = 6;
 var COLS = 28;
 var ROWS = 20;
 var EVOLVE_SECONDS = 8;
-
 function length(x, y) {
   return Math.sqrt(x * x + y * y);
 }
-
 function clamp(value, min, max) {
   if (value < min) return min;
   if (value > max) return max;
   return value;
 }
-
 function lerp(a, b, t) {
   return a + (b - a) * t;
 }
-
 function hash(ix, iy, seed) {
   var n = (ix | 0) * 374761393 + (iy | 0) * 668265263 + (seed | 0) * 1442695041;
   n = (n ^ n >> 13) * 1274126177;
   n = n ^ n >> 16;
   return (n >>> 0) / 4294967295;
 }
-
 function fade(t) {
   return t * t * (3 - 2 * t);
 }
-
 function valueNoise(x, y, seed) {
   var x0 = Math.floor(x);
   var y0 = Math.floor(y);
@@ -52,13 +46,12 @@ function valueNoise(x, y, seed) {
   var b = v01 + (v11 - v01) * tx;
   return a + (b - a) * ty;
 }
+
 /**
  * Raw curl of a noise potential. Baked into the grids, not sampled per particle.
  * Left un-normalized on purpose: dividing each cell by its own length creates
  * sinks. A single scale for the whole field (applied later) keeps the curl.
  */
-
-
 function curlVector(x, y, seed) {
   var e = 0.12;
   var freq = 3;
@@ -71,22 +64,20 @@ function curlVector(x, y, seed) {
     y: nL - nR
   };
 }
+
 /**
  * Where a particle sits in the precomputed set.
  * `slotOffset` jumps by one when the particle is recycled, so it joins the next
  * field. `time` moves everyone forward together, crossfading the field they're on
  * into the following one. Six fields × `evolveSeconds` is one full cycle.
  */
-
 function fieldPhase(time, slotOffset, fieldCount, evolveSeconds) {
   var evolve = evolveSeconds > 0 ? evolveSeconds : 1;
   var count = fieldCount > 0 ? fieldCount : 1;
   var pos = (time / evolve + slotOffset) % count;
-
   if (pos < 0) {
     pos += count;
   }
-
   var slot = Math.floor(pos) % count;
   return {
     slot: slot,
@@ -94,12 +85,10 @@ function fieldPhase(time, slotOffset, fieldCount, evolveSeconds) {
     u: pos - Math.floor(pos)
   };
 }
-
 function writeField(grid, seed) {
   var i = 0;
   var total = 0;
   var cells = COLS * ROWS;
-
   for (var y = 0; y < ROWS; y++) {
     for (var x = 0; x < COLS; x++) {
       var dir = curlVector(x / (COLS - 1), y / (ROWS - 1), seed);
@@ -107,16 +96,14 @@ function writeField(grid, seed) {
       grid[i++] = dir.y;
       total += length(dir.x, dir.y);
     }
-  } // One scale for the grid, so speed stays near the user's setting
+  }
+  // One scale for the grid, so speed stays near the user's setting
   // without renormalizing each cell.
-
-
   grid.mean = total / cells || 1;
 }
-
 function sampleGrid(grid, x, y, width, height) {
-  var w = width || 1;
-  var h = height || 1;
+  var w = width;
+  var h = height;
   var maxX = COLS - 1;
   var maxY = ROWS - 1;
   var gx = clamp(x / w * maxX, 0, maxX);
@@ -135,7 +122,6 @@ function sampleGrid(grid, x, y, width, height) {
     y: lerp(lerp(grid[i00 + 1], grid[i10 + 1], tx), lerp(grid[i01 + 1], grid[i11 + 1], tx), ty)
   };
 }
-
 function travelAxes(direction) {
   var rad = ((direction || 0) - 90) * Math.PI / 180;
   var x = Math.cos(rad);
@@ -147,14 +133,13 @@ function travelAxes(direction) {
     py: x
   };
 }
+
 /**
  * Curl, restated around `direction`.
  * The travel axis stays positive, so the field can bend and speed the
  * particle up or down, but it cannot turn the stream around.
  * `amount` is 0..1 (adherence / 100).
  */
-
-
 function orientField(field, direction, amount) {
   var axes = travelAxes(direction);
   var mean = field.mean || 1;
@@ -170,12 +155,11 @@ function orientField(field, direction, amount) {
     y: axes.y * alongScale + axes.py * crossScale
   };
 }
-
 function sampleParticle(particle) {
   var parent = particle.parent;
   var w = particle.canvas.width || 1;
-  var h = particle.canvas.height || 1; // A small shared slide, so a particle that never resets still sees the field move.
-
+  var h = particle.canvas.height || 1;
+  // A small shared slide, so a particle that never resets still sees the field move.
   var slide = Math.sin(parent.flowTime * 0.07) * 0.04;
   var slideY = Math.cos(parent.flowTime * 0.05) * 0.04;
   var x = particle.px + (particle.flowJitterX || 0) + slide * w;
@@ -193,7 +177,6 @@ function sampleParticle(particle) {
     mean: meanA + (meanB - meanA) * phase.u
   };
 }
-
 function outsidePad(particle) {
   var margin = particle.parent.flowPad || particle.size * 2;
   var x = particle.px;
@@ -201,11 +184,11 @@ function outsidePad(particle) {
   var canvas = particle.canvas;
   return x < -margin || y < -margin || x > canvas.width + margin || y > canvas.height + margin;
 }
-
 function setPad(instance) {
   var span = instance.width < instance.height ? instance.width : instance.height;
   instance.flowPad = Math.max(64, span * 0.5);
 }
+
 /**
  * Place the particle where its current field enters the canvas.
  * Wrapping to the opposite edge is what used to cascade: the field there
@@ -215,8 +198,6 @@ function setPad(instance) {
  * reset share a handful of lanes, so a fast stream turned into solid columns.
  * Slide along the edge between probes.
  */
-
-
 function placeOnInflow(particle) {
   var canvas = particle.canvas;
   var w = canvas.width;
@@ -224,7 +205,6 @@ function placeOnInflow(particle) {
   var steps = 8;
   var pool = [];
   var total = 0;
-
   for (var i = 0; i <= steps; i++) {
     var edges = [{
       x: w * i / steps,
@@ -247,7 +227,6 @@ function placeOnInflow(particle) {
       nx: -1,
       ny: 0
     }];
-
     for (var e = 0; e < edges.length; e++) {
       var edge = edges[e];
       var savedX = particle.px;
@@ -260,7 +239,6 @@ function placeOnInflow(particle) {
       var amount = Math.min(particle.settings.flowAdherence || 0, 100) / 100;
       var dir = orientField(raw, particle.settings.direction, amount);
       var inward = dir.x * edge.nx + dir.y * edge.ny;
-
       if (inward > 0.15) {
         pool.push({
           x: edge.x,
@@ -275,31 +253,25 @@ function placeOnInflow(particle) {
       }
     }
   }
-
   var speed = particle.getDelta() || 0.5;
-
   if (!pool.length || total <= 0) {
     particle.px = w * (0.2 + Math.random() * 0.6) - particle.size / 2;
     particle.py = h * (0.2 + Math.random() * 0.6) - particle.size / 2;
     return;
   }
-
   var pick = Math.random() * total;
   var chosen = pool[pool.length - 1];
-
   for (var _i = 0; _i < pool.length; _i++) {
     pick -= pool[_i].score;
-
     if (pick <= 0) {
       chosen = pool[_i];
       break;
     }
   }
-
   var nudge = particle.size + 6;
-  var mag = length(chosen.vx, chosen.vy) || 1; // Half the gap to the next probe, so the resets cover the edge instead of
+  var mag = length(chosen.vx, chosen.vy) || 1;
+  // Half the gap to the next probe, so the resets cover the edge instead of
   // sitting on the probe itself. Top and bottom slide in x; the sides slide in y.
-
   var along = (Math.random() - 0.5) * ((chosen.nx === 0 ? w : h) / steps);
   var slideX = chosen.nx === 0 ? along : 0;
   var slideY = chosen.ny === 0 ? along : 0;
@@ -308,7 +280,6 @@ function placeOnInflow(particle) {
   particle.dx = chosen.vx * speed;
   particle.dy = chosen.vy * speed;
 }
-
 var flowField = {
   name: "flowField",
   order: 10,
@@ -324,20 +295,18 @@ var flowField = {
     instance.flowing = true;
     instance.flowTime = 0;
     instance.flowGrids = [];
-    var Grid = typeof Float32Array === "function" ? Float32Array : Array; // One bake per instance. The seed is new each time Sparticles is created,
+    var Grid = typeof Float32Array === "function" ? Float32Array : Array;
+    // One bake per instance. The seed is new each time Sparticles is created,
     // so the bends differ, while direction and adherence stay in charge.
     // The six grids are a fixed step apart so the crossfade is still one
     // current. Nothing here runs again on later frames.
-
     var seed = Math.floor(Math.random() * 0x7fffffff) + 1;
     instance.flowSeed = seed;
-
     for (var i = 0; i < FIELD_COUNT; i++) {
       var grid = new Grid(COLS * ROWS * 2);
       writeField(grid, seed + i * 917);
       instance.flowGrids.push(grid);
     }
-
     setPad(instance);
   },
   resize: function resize(instance) {
@@ -352,7 +321,6 @@ var flowField = {
     } else {
       particle.flowSlot = (particle.flowSlot + 1) % FIELD_COUNT;
     }
-
     var span = particle.canvas ? Math.min(particle.canvas.width, particle.canvas.height) : 200;
     var jitter = span * 0.04;
     particle.flowJitterX = (Math.random() - 0.5) * jitter;
@@ -363,22 +331,19 @@ var flowField = {
     if (!outsidePad(particle)) {
       particle.flowAway = 0;
     }
-
     var adherence = particle.settings.flowAdherence;
-
     if (!adherence || !particle.parent.flowGrids) {
       return;
     }
-
     var field = sampleParticle(particle);
     var speed = particle.getDelta() || 0.4;
     var amount = Math.min(adherence, 100) / 100;
     var dir = orientField(field, particle.settings.direction, amount);
     var targetX = dir.x * speed;
     var targetY = dir.y * speed;
-    var dt = particle.parent.dt || 0.016; // A small step. The previous blend matched the curl within a few frames
+    var dt = particle.parent.dt || 0.016;
+    // A small step. The previous blend matched the curl within a few frames
     // and wiped out `direction`.
-
     var blend = Math.min(0.12, amount * dt * 3);
     particle.dx += (targetX - particle.dx) * blend;
     particle.dy += (targetY - particle.dy) * blend;
@@ -387,13 +352,10 @@ var flowField = {
     if (!instance.settings.flowDebug || !instance.flowGrids) {
       return;
     }
-
     var ctx = instance.ctx;
-
     if (!ctx) {
       return;
     }
-
     var colors = ["#ff5a5a", "#ffb020", "#ffe14a", "#3dff9a", "#4dc3ff", "#d46bff"];
     var w = instance.width || 1;
     var h = instance.height || 1;
@@ -401,12 +363,10 @@ var flowField = {
     ctx.globalAlpha = 0.5;
     ctx.lineWidth = 1.25;
     var step = 2;
-
     for (var f = 0; f < instance.flowGrids.length; f++) {
       var grid = instance.flowGrids[f];
       ctx.beginPath();
       ctx.strokeStyle = colors[f % colors.length];
-
       for (var y = 0; y < ROWS; y += step) {
         for (var x = 0; x < COLS; x += step) {
           var i = (y * COLS + x) * 2;
@@ -433,10 +393,8 @@ var flowField = {
           ctx.lineTo(x2 - ux * head + uy * wing, y2 - uy * head - ux * wing);
         }
       }
-
       ctx.stroke();
     }
-
     ctx.restore();
   },
   recycle: function recycle(particle) {
@@ -446,25 +404,21 @@ var flowField = {
     var pad = parent.flowPad || 64;
     var w = particle.canvas.width;
     var h = particle.canvas.height;
-    var veryFar = particle.px < -pad * 2.2 || particle.py < -pad * 2.2 || particle.px > w + pad * 2.2 || particle.py > h + pad * 2.2; // Stay off-canvas long enough for the field to bend back. Resetting on the
+    var veryFar = particle.px < -pad * 2.2 || particle.py < -pad * 2.2 || particle.px > w + pad * 2.2 || particle.py > h + pad * 2.2;
+    // Stay off-canvas long enough for the field to bend back. Resetting on the
     // first frame outside is the cascade this margin exists to avoid.
-
     if (!veryFar && particle.flowAway < 2.5) {
       return "hold";
     }
-
     particle.setup();
     placeOnInflow(particle);
     particle.flowAway = 0;
     return false;
   }
 };
-
 if (!Sparticles || !Sparticles.use) {
   throw new Error("Load sparticles before the flow-field plugin.");
 }
-
 Sparticles.use(flowField);
 
-export default flowField;
-export { curlVector, fieldPhase };
+export { curlVector, flowField as default, fieldPhase };

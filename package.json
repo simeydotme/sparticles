@@ -1,6 +1,6 @@
 {
   "name": "sparticles",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Lightweight, High Performance Particles in Canvas",
   "main": "dist/sparticles.mjs",
   "files": [
@@ -36,27 +36,19 @@
     "lint": "yarn -s lint-code && yarn -s lint-config",
     "lint-code": "echo '\n✨  linting source code...\n' && prettier --write 'packages/sparticles/src/**/*.js'",
     "lint-config": "echo '\n✨  linting config files...\n' && prettier --write '*.js' 'packages/sparticles/*.js' && echo ''",
-    "lint-staged": "pretty-quick --staged --pattern 'packages/sparticles/src/**/*.js' && pretty-quick --pattern '*.js' --pattern 'packages/sparticles/*.js'"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "yarn lint-staged"
-    }
+    "lint-staged": "prettier --write 'packages/sparticles/src/**/*.js' '*.js' 'packages/sparticles/*.js'",
+    "prepare": "node scripts/prepare-husky.mjs"
   },
   "devDependencies": {
-    "@babel/core": "^7.7.2",
-    "@babel/preset-env": "^7.7.1",
-    "@rollup/plugin-babel": "^5.2.1",
-    "husky": "^3.0.9",
+    "@babel/core": "^7.29.21",
+    "@babel/preset-env": "^7.29.20",
+    "@rollup/plugin-babel": "^7.2.1",
+    "@rollup/plugin-terser": "^1.1.0",
+    "husky": "^9.1.7",
     "tweakpane": "^4.0.5",
-    "lodash": "^4.17.19",
     "prettier": "^1.19.1",
-    "pretty-quick": "^2.0.1",
-    "rollup": "^1.32.0",
-    "rollup-plugin-filesize": "^6.2.1",
-    "rollup-plugin-livereload": "^1.0.4",
-    "rollup-plugin-serve": "^1.0.1",
-    "rollup-plugin-terser": "^5.3.0",
+    "rollup": "^4.71.1",
+    "rollup-plugin-serve": "^3.0.2",
     "stats.js": "^0.17.0"
   },
   "dependencies": {}

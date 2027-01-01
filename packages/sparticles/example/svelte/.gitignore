@@ -1,4 +1,5 @@
 /node_modules/
+/dist/
 /public/build/
 
 .DS_Store

@@ -1,5 +1,9 @@
 # Change log
 
+## 2.5.2
+
+- The published files are rebuilt. Options are unchanged.
+
 ## 2.5.1
 
 - GitHub installs pack the built `dist/` files again. The published paths are unchanged.

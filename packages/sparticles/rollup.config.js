@@ -1,13 +1,15 @@
 import { mkdirSync, writeFileSync } from "fs";
+import { createRequire } from "module";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
-import { terser } from "rollup-plugin-terser";
+import { gzipSync } from "zlib";
+import terser from "@rollup/plugin-terser";
 import babel from "@rollup/plugin-babel";
-import filesize from "rollup-plugin-filesize";
-import livereload from "rollup-plugin-livereload";
 import serve from "rollup-plugin-serve";
-import pkg from "../../package.json";
+
+const require = createRequire(import.meta.url);
+const pkg = require("../../package.json");
 
 const dev = process.env.ROLLUP_WATCH;
 const prod = !dev;
@@ -84,10 +86,6 @@ export default [
           openPage: openPage,
           port: 5555,
         }),
-      dev &&
-        livereload({
-          watch: [resolve(dir, "dist"), resolve(dir, "example")],
-        }),
     ],
     watch: {
       include: resolve(dir, "src/**"),
@@ -133,5 +131,21 @@ function pluginBundle(input, fileBase, globalName) {
       }),
       filesize(),
     ],
+  };
+}
+
+// Print the same kind of size line the old filesize plugin did, without
+// pulling pacote and the rest of the npm client into the install.
+function filesize() {
+  return {
+    name: "filesize",
+    writeBundle(_output, bundle) {
+      for (const [name, item] of Object.entries(bundle)) {
+        const source = item.type === "asset" ? item.source : item.code;
+        const bytes = Buffer.byteLength(source);
+        const gzip = gzipSync(source).length;
+        console.log(`${name}: ${bytes} B, gzip ${gzip} B`);
+      }
+    },
   };
 }
