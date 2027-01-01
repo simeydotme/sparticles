@@ -65,6 +65,7 @@ const { default: Sparticles } = await import("../dist/sparticles.mjs");
 await import("../dist/pulse.mjs");
 await import("../dist/chaos.mjs");
 await import("../dist/flow-field.mjs");
+await import("../dist/parallax-blur.mjs");
 
 function create(options) {
   const host = new Host();
@@ -588,24 +589,29 @@ test("trails fades through the alpha filter, and copies if that filter is missin
     trailOpacity: 0.25,
     composition: "lighter",
   });
-  const alphas = [];
+  const fills = [];
   let cleared = 0;
-  trails.ctx.drawImage = () => {
-    alphas.push(trails.ctx.globalAlpha);
+  trails.ctx.fillRect = () => {
+    fills.push({
+      op: trails.ctx.globalCompositeOperation,
+      fill: trails.ctx.fillStyle,
+    });
   };
   trails.ctx.clearRect = () => {
     cleared += 1;
   };
-  // Under the fade interval: leave the canvas, no spare buffer yet.
+  // Filter missing: multiply every frame, no spare buffer.
   trails.drawFrame(16);
   assert.equal(cleared, 0);
-  assert.equal(alphas.length, 0);
+  assert.equal(fills.length, 1);
+  assert.equal(fills[0].op, "destination-out");
   assert.equal(trails._trailBuffer, undefined);
 
   trails.drawFrame(fadeMs);
-  assert.equal(cleared, 1);
-  assert.equal(alphas[0], 0.75);
-  assert.ok(trails._trailBuffer);
+  assert.equal(cleared, 0);
+  assert.equal(fills.length, 2);
+  assert.equal(fills[1].op, "destination-out");
+  assert.equal(trails._trailBuffer, undefined);
   assert.equal(trails.ctx.globalCompositeOperation, "lighter");
 
   const node = {
@@ -620,10 +626,12 @@ test("trails fades through the alpha filter, and copies if that filter is missin
     seen.push({ alpha: trails.ctx.globalAlpha, filter: trails.ctx.filter });
   };
   trails.drawFrame(fadeMs);
+  assert.equal(cleared, 1);
   assert.equal(seen[0].alpha, 1);
   assert.equal(seen[0].filter, "url(#sparticles-trail-fade)");
-  assert.equal(Number(node.slope), 0.75);
+  assert.ok(Number(node.slope) > 0 && Number(node.slope) < 1);
   assert.ok(Number(node.intercept) < 0);
+  assert.ok(trails._trailBuffer);
   assert.equal(trails.ctx.filter, "none");
   assert.equal(trails.ctx.globalCompositeOperation, "lighter");
   Sparticles._trailFilter = false;
@@ -684,5 +692,102 @@ test("flow field starts across the canvas and the offscreen margin", () => {
   }
   assert.ok(outside > 8, "outside " + outside);
   assert.ok(inside > 8, "inside " + inside);
+  instance.destroy();
+});
+
+test("parallax blur paints smaller particles behind larger ones", () => {
+  const off = create({
+    count: 12,
+    minSize: 4,
+    maxSize: 40,
+    parallax: 0,
+    parallaxBlur: 0,
+    shape: "circle",
+    color: "#ffffff",
+  });
+  assert.equal(off.sortBySize, false);
+  off.destroy();
+
+  const instance = create({
+    count: 24,
+    minSize: 4,
+    maxSize: 40,
+    parallax: 0,
+    parallaxBlur: 8,
+    speed: 0,
+    shape: "circle",
+    color: "#ffffff",
+  });
+  const sizes = instance.sparticles.map(particle => particle.size);
+  assert.deepEqual(
+    sizes,
+    sizes.slice().sort((a, b) => a - b)
+  );
+  instance.drawFrame(16);
+  const after = instance.sparticles.map(particle => particle.size);
+  assert.deepEqual(
+    after,
+    after.slice().sort((a, b) => a - b)
+  );
+  instance.destroy();
+});
+
+test("parallax alpha stays off unless parallax blur is on, then multiplies draw alpha by size", () => {
+  const off = create({
+    count: 8,
+    minSize: 4,
+    maxSize: 20,
+    parallaxBlur: 0,
+    parallaxAlpha: 0.5,
+    shape: "circle",
+    color: "#ffffff",
+  });
+  assert.equal(off.modules, null);
+  off.destroy();
+
+  const instance = create({
+    count: 24,
+    minSize: 4,
+    maxSize: 20,
+    minAlpha: 0.8,
+    maxAlpha: 0.8,
+    alphaSpeed: 0,
+    speed: 0,
+    parallaxBlur: 4,
+    parallaxAlpha: 0.5,
+    shape: "circle",
+    color: "#ffffff",
+  });
+  assert.ok(instance.modules);
+  assert.equal(instance.settings.parallaxAlpha, 0.5);
+  instance.drawFrame(16);
+  instance.sparticles.forEach(particle => {
+    const t = (particle.size - 4) / (20 - 4);
+    const factor = 1 + (0.5 - 1) * Math.min(1, Math.max(0, t));
+    assert.equal(particle.alpha, 0.8);
+    assert.ok(Math.abs(particle.drawAlpha - 0.8 * factor) < 1e-9);
+  });
+  instance.destroy();
+});
+
+test("character shape trims each item to its first glyph and bakes a sprite per color", () => {
+  const instance = create({
+    count: 6,
+    shape: "character",
+    characters: ["A!", "B extra", "  ", "A again", "ア"],
+    color: ["#ffffff", "#00ff88"],
+    minSize: 12,
+    maxSize: 12,
+    glow: 0,
+    rotate: false,
+  });
+  assert.deepEqual(instance.characters, ["A", "B", "ア"]);
+  assert.ok(instance.canvasses["#ffffff"].character.A);
+  assert.ok(instance.canvasses["#00ff88"].character["ア"]);
+  assert.equal(instance.canvasses["#ffffff"].character["A!"], undefined);
+  instance.sparticles.forEach(particle => {
+    assert.equal(particle.shape, "character");
+    assert.ok(["A", "B", "ア"].indexOf(particle.character) !== -1);
+  });
   instance.destroy();
 });

@@ -5,6 +5,7 @@
   import "../vendor/pulse.mjs";
   import "../vendor/chaos.mjs";
   import "../vendor/flow-field.mjs";
+  import "../vendor/parallax-blur.mjs";
   import octocat from "./assets/github.svg?raw";
   import Controls from "./Controls.svelte";
   import { BACKGROUNDS, color, showBackground } from "./lib/backgrounds.js";

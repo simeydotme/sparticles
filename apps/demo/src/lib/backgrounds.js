@@ -56,7 +56,8 @@ export const BACKGROUNDS = {
   },
   "Cracked Ice": {
     author: "Viktoriia Ananeva",
-    url: "https://unsplash.com/photos/cracked-ice-surface-with-blue-veins-and-white-streaks-t6MymBgZoRg",
+    url:
+      "https://unsplash.com/photos/cracked-ice-surface-with-blue-veins-and-white-streaks-t6MymBgZoRg",
     source: "Unsplash",
     image: "./img/bg/ice.jpg",
     color: "#101820",
@@ -81,6 +82,21 @@ export const BACKGROUNDS = {
     source: "Unsplash",
     image: "./img/bg/blush.jpg",
     color: "#e567a6",
+  },
+  Sakura: {
+    author: "Spenser Sembrat",
+    url:
+      "https://unsplash.com/photos/a-bridge-surrounded-by-blooming-cherry-blossom-trees-86ejiD6In84",
+    source: "Unsplash",
+    image: "./img/bg/sakura.jpg",
+    color: "#f0c8d4",
+  },
+  "Matrix Code": {
+    author: "Andrea De Santis",
+    url: "https://unsplash.com/photos/a-subway-station-with-a-set-of-stairs-MS7OpHbtHzM",
+    source: "Unsplash",
+    image: "./img/bg/matrix.jpg",
+    color: "#192f37",
   },
 };
 

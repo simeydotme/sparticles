@@ -25,11 +25,14 @@ let options = {
   drift: 0,
   glow: 22,
   imageUrl: ["./blob-1.svg", "./blob-2.svg", "./blob-3.svg", "./blob-4.svg"],
+  characters: ["A!", "B extra", "C", "ア", "イ", "ウ"],
   maxAlpha: 1,
   maxSize: 50,
   minAlpha: 1,
   minSize: 20,
   parallax: 0,
+  parallaxBlur: 0,
+  parallaxAlpha: 1,
   rotate: false,
   align: false,
   rotation: 0,
@@ -62,6 +65,7 @@ const shapes = {
   star: "star",
   line: "line",
   image: "image",
+  character: "character",
 };
 
 const styles = {
@@ -238,10 +242,9 @@ window.initGui = function() {
     window.updateSpawnDebugDots();
   };
 
-  const spawnPoints = (
-    Array.isArray(options.spawnLocations) && options.spawnLocations.length
-      ? options.spawnLocations
-      : [[50, 50]]
+  const spawnPoints = (Array.isArray(options.spawnLocations) && options.spawnLocations.length
+    ? options.spawnLocations
+    : [[50, 50]]
   ).map(loc => ({
     x: Array.isArray(loc) ? loc[0] : 50,
     y: Array.isArray(loc) ? loc[1] : 50,
@@ -265,10 +268,21 @@ window.initGui = function() {
     }
   };
 
+  const characterText = {
+    value: Array.isArray(options.characters) ? options.characters.join(" ") : String(options.characters || ""),
+  };
+  const syncCharacters = () => {
+    const raw = String(characterText.value || "")
+      .split(/[\s,]+/)
+      .filter(Boolean);
+    options.characters = raw.length ? raw : ["*"];
+  };
+
   const pane = new Pane({ title: "Sparticles" });
   const part = pane.addFolder({ title: "Particles", expanded: true });
   part.addBinding(options, "count", { min: 1, max: 500, step: 1 });
   part.addBinding(options, "shape", { options: shapes });
+  const charactersBinding = part.addBinding(characterText, "value", { label: "characters" });
   part.addBinding(options, "style", { options: styles });
   part.addBinding(options, "rotate");
   part.addBinding(options, "align", { label: "align to path" });
@@ -288,6 +302,18 @@ window.initGui = function() {
 
   const plugins = pane.addFolder({ title: "Plugins", expanded: true });
   plugins.addBinding(options, "chaos", { min: 0, max: 100, step: 1 });
+  plugins.addBinding(options, "parallaxBlur", {
+    label: "parallax blur",
+    min: 0,
+    max: 24,
+    step: 1,
+  });
+  plugins.addBinding(options, "parallaxAlpha", {
+    label: "parallax alpha",
+    min: 0,
+    max: 1,
+    step: 0.01,
+  });
   const flowBinding = plugins.addBinding(options, "flowField", { label: "flow field" });
   const adherenceBinding = plugins.addBinding(options, "flowAdherence", {
     label: "flow adherence",
@@ -415,6 +441,7 @@ window.initGui = function() {
     flowDebugBinding.disabled = flowBlocked || !options.flowField;
     bounceBinding.disabled = !!options.flowField;
     trailOpacityBinding.disabled = !options.trails;
+    charactersBinding.disabled = options.shape !== "character";
   };
   pane.on("change", ev => {
     if (applying) return;
@@ -422,6 +449,7 @@ window.initGui = function() {
     syncPluginLocks();
     applying = false;
     syncColor();
+    syncCharacters();
     syncSpawnLocations();
     window.updateSpawnDebugDots();
     if (ev.last) {

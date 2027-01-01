@@ -72,58 +72,63 @@
         {#if $options.shape === "image"}
           <Row name="imageUrl" type="string" />
         {/if}
+        {#if $options.shape === "character"}
+          <Row name="characters" type="characters" />
+        {/if}
         <Row name="style" type="list" props={{ values: enums.styles }} />
         <Row name="minSize" type="number" props={{ min: 1, max: 100 }} />
         <Row name="maxSize" type="number" props={{ min: 1, max: 100 }} />
       </Group>
 
       <Group name="Animation">
-        <Group name="Center Spawn">
+        <Group name="Spawning">
           <Row name="spawnFromPoint" type="boolean" />
           <Row name="spawnArea" type="number" props={{ min: 0, max: 90, step: 1 }} />
           <Row name="staggerSpawn" type="number" props={{ min: 0, max: 20, step: 0.5 }} />
-          <Row name="pulse" type="boolean" />
-          <Row name="pulseDuration" type="number" props={{ min: 0, max: 20, step: 0.1 }} />
-          <Row name="pulseInterval" type="number" props={{ min: 0, max: 20, step: 0.1 }} />
-          <div class="hint">pulse only runs with spawn from a point</div>
-        </Group>
-        <Group name="Spawn locations">
-          {#each $options.spawnLocations as _, i}
-            <div class="spawn-loc-row" role="group" aria-labelledby="spawn-loc-{i}-label">
-              <div class="spawn-loc-label" id="spawn-loc-{i}-label" title={rowDetails.spawnLocations}>
-                spawn {i + 1}
+          <Group name="Spawn locations" enabled={$options.spawnFromPoint}>
+            {#each $options.spawnLocations as _, i}
+              <div class="spawn-loc-row" role="group" aria-labelledby="spawn-loc-{i}-label">
+                <div
+                  class="spawn-loc-label"
+                  id="spawn-loc-{i}-label"
+                  title={rowDetails.spawnLocations}
+                >
+                  spawn {i + 1}
+                </div>
+                <SpawnLocation index={i} labelId="spawn-loc-{i}" />
+                <button
+                  class="remove-color"
+                  type="button"
+                  title="Remove this spawn location"
+                  disabled={$options.spawnLocations.length < 2}
+                  onclick={() => removeSpawnLocation(i)}
+                >
+                  <span class="cross">
+                    {@html cross}
+                  </span>
+                </button>
               </div>
-              <SpawnLocation index={i} labelId="spawn-loc-{i}" />
+            {/each}
+            <div class="spawn-loc-row add-loc">
               <button
-                class="remove-color"
                 type="button"
-                title="Remove this spawn location"
-                disabled={$options.spawnLocations.length < 2}
-                onclick={() => removeSpawnLocation(i)}>
-                <span class="cross">
-                  {@html cross}
-                </span>
+                onclick={addSpawnLocation}
+                title="Add another spawn origin (x,y as % of width/height)"
+              >
+                add location
               </button>
             </div>
-          {/each}
-          <div class="spawn-loc-row add-loc">
-            <button type="button" onclick={addSpawnLocation} title="Add another spawn origin (x,y as % of width/height)">
-              add location
-            </button>
-          </div>
+          </Group>
         </Group>
+
         <Group name="Motion">
           <Row name="bounce" type="boolean" />
           <Row name="direction" type="number" props={{ min: 0, max: 360, step: 10 }} />
           <Row name="speed" type="number" props={{ min: 0, max: 100, step: 0.05 }} />
           <Row name="parallax" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
           <Row name="drift" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-          <Row name="chaos" type="number" props={{ min: 0, max: 100, step: 1 }} />
-          <Row name="flowField" type="boolean" />
-          <Row name="flowAdherence" type="number" props={{ min: 0, max: 100, step: 1 }} />
           <Row name="xVariance" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
           <Row name="yVariance" type="number" props={{ min: 0, max: 50, step: 0.1 }} />
-          <div class="hint">flow field stays off with spawn from a point or pulse</div>
         </Group>
         <Group name="Rotation">
           <Row name="align" type="boolean" />
@@ -138,6 +143,29 @@
           <Row name="alphaVariance" type="number" props={{ min: 0, max: 100 }} />
         </Group>
       </Group>
+      <Group name="Plugins" visible>
+        <Group name="Chaos">
+          <Row name="chaos" type="number" props={{ min: 0, max: 100, step: 1 }} />
+        </Group>
+        <Group name="Flow">
+          <Row name="flowField" type="boolean" />
+          <Row name="flowAdherence" type="number" props={{ min: 0, max: 100, step: 1 }} />
+          <div class="hint">flow field stays off with spawn from a point or pulse</div>
+        </Group>
+        <Group name="Pulse">
+          <Row name="pulse" type="boolean" />
+          <Row name="pulseDuration" type="number" props={{ min: 0, max: 20, step: 0.1 }} />
+          <Row name="pulseInterval" type="number" props={{ min: 0, max: 20, step: 0.1 }} />
+          <div class="hint">pulse only runs with spawn from a point</div>
+        </Group>
+        <Group name="Parallax Blur">
+          <Row name="parallaxBlur" type="number" props={{ min: 0, max: 24, step: 1 }} />
+          <Row name="parallaxAlpha" type="number" props={{ min: 0, max: 1, step: 0.01 }} />
+          <div class="hint">
+            parallax blur softens larger particles. parallax alpha multiplies their fade while blur is on. parallax changes their speed.
+          </div>
+        </Group>
+      </Group>
       <Group name="Rendering">
         <Row name="trails" type="boolean" />
         <Row name="trailOpacity" type="number" props={{ min: 0, max: 1, step: 0.01 }} />
@@ -148,7 +176,12 @@
       <Group name="Color" visible>
         {#each $options.color as _, i}
           <Row name="color" type="color" props={{ index: i }}>
-            <button class="remove-color" type="button" title="Remove this color" onclick={() => removeColor(i)}>
+            <button
+              class="remove-color"
+              type="button"
+              title="Remove this color"
+              onclick={() => removeColor(i)}
+            >
               <span class="cross">
                 {@html cross}
               </span>
@@ -164,11 +197,21 @@
 
   <section class="operations">
     <div class="import-export-btns">
-      <button type="button" class="io-btn" onclick={onload} title="Paste a Sparticles options object">
+      <button
+        type="button"
+        class="io-btn"
+        onclick={onload}
+        title="Paste a Sparticles options object"
+      >
         <FolderOpen size={14} strokeWidth={1.75} />
         load
       </button>
-      <button type="button" class="io-btn" onclick={onsave} title="Copy options that differ from the library defaults">
+      <button
+        type="button"
+        class="io-btn"
+        onclick={onsave}
+        title="Copy options that differ from the library defaults"
+      >
         <Save size={14} strokeWidth={1.75} />
         save
       </button>
@@ -201,8 +244,11 @@
   }
 
   .settings {
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
     min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: #333 #1a1a1a;
   }
 
   .operations {

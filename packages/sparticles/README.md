@@ -1,6 +1,8 @@
 <div align="center">
 
-# Sparticles
+<h1>
+  <img src="https://raw.githubusercontent.com/simeydotme/sparticles/master/packages/sparticles/example/wordmark.webp" alt="Sparticles" width="512">
+</h1>
 
 <p>
   <a href="https://github.com/simeydotme/sparticles/releases">
@@ -29,7 +31,7 @@ For those occasions when you just _gotta_ have sparkles, snow, or stars.
 <br>
 
 <a href="https://sparticlesjs.dev/" target="_blank" rel="noopener noreferrer">
-  <img src="https://raw.githubusercontent.com/simeydotme/sparticles/master/packages/sparticles/example/example.gif" alt="Coloured star particles running at 120fps" width="520">
+  <img src="https://raw.githubusercontent.com/simeydotme/sparticles/master/packages/sparticles/example/banner.gif" alt="Sparticles banner: stars, comet trails, bursts, snow and ice" width="640">
 </a>
 
 </div>
@@ -43,6 +45,7 @@ For those occasions when you just _gotta_ have sparkles, snow, or stars.
 - [motion](#motion)
 - [plugins](#plugins)
 - [writing a plugin](PLUGINS.md)
+- [build a plugin](build-a-plugin.md)
 - [methods](#methods)
 - [styling](#styling)
   - [placing in the page's background](#placing-the-sparticles-in-the-page-s-background)
@@ -312,41 +315,42 @@ let mySparticles = new Sparticles({ color: "red" }, 400, 300);
 
 A brief look at all the options, with more details below.
 
-| option                                    | type                   | default       | description                                                                                  |
-| ----------------------------------------- | ---------------------- | ------------- | -------------------------------------------------------------------------------------------- |
-| **[composition](#composition)**           | `String`               | `source-over` | canvas `globalCompositeOperation` value for particles                                        |
-| **[trails](#trails)**                     | `Boolean`              | `false`       | leave a streak behind each particle                                                          |
-| **[trailOpacity](#trailopacity)**         | `Number`               | `0.08`        | how quickly that streak fades, `0 - 1`                                                       |
-| **[count](#count)**                       | `Number`               | `50`          | number of particles on the canvas simultaneously                                             |
-| **[speed](#speed)**                       | `Number`               | `10`          | default velocity of every particle                                                           |
-| **[parallax](#parallax)**                 | `Number`               | `0`           | strength of size-based speed variation 0–100 (0 = off; smaller slower, larger faster)        |
-| **[direction](#direction)**               | `Number`               | `180`         | default direction in degrees (0 = ↑, 180 = ↓); ignored when `spawnFromPoint` is true         |
-| **[xVariance](#xVariance)**               | `Number`               | `2`           | random deviation of particles on x-axis from default direction                               |
-| **[yVariance](#yVariance)**               | `Number`               | `2`           | random deviation of particles on y-axis from default direction                               |
-| **[rotate](#rotate)**                     | `Boolean`              | `true`        | can particles rotate                                                                         |
-| **[align](#align)**                       | `Boolean`              | `false`       | orient particles along their path of travel; overrides `rotate`                              |
-| **[rotation](#rotation)**                 | `Number`               | `1`           | default rotational speed for every particle                                                  |
-| **[alphaSpeed](#alphaSpeed)**             | `Number`               | `10`          | rate of change in alpha over time                                                            |
-| **[alphaVariance](#alphaVariance)**       | `Number`               | `1`           | random deviation of alpha change                                                             |
-| **[minAlpha](#minAlpha)**                 | `Number`               | `0`           | minumum alpha value of every particle                                                        |
-| **[maxAlpha](#maxAlpha)**                 | `Number`               | `1`           | maximum alpha value of every particle                                                        |
-| **[minSize](#minSize)**                   | `Number`               | `1`           | minimum size of every particle                                                               |
-| **[maxSize](#maxSize)**                   | `Number`               | `10`          | maximum size of every particle                                                               |
-| **[bounce](#bounce)**                     | `Boolean`              | `false`       | should the particles bounce off edge of canvas                                               |
-| **[drift](#drift)**                       | `Number`               | `1`           | side-to-side drift perpendicular to each particle’s direction of travel                      |
-| **[glow](#glow)**                         | `Number`               | `0`           | the glow effect size of each particle                                                        |
-| **[twinkle](#twinkle)**                   | `Boolean`              | `false`       | particles to exhibit an alternative alpha transition as "twinkling"                          |
-| **[style](#style)**                       | `String`               | `fill`        | fill style of particles (one of; `fill`, `stroke` or `both`)                                 |
-| **[shape](#shape)**                       | `String`/`Array`       | `circle`      | shape of particles (any of; circle, square, triangle, diamond, line, image) or "random"      |
-| **[color](#color)**                       | `String`/`Array`       | `random`      | css color as string, or array of color strings (can also be `random`)                        |
-| **[randomColor](#randomColor)**           | `Function`             | `randomHsl()` | function for returning a random color when the color is set as `random`                      |
-| **[randomColorCount](#randomColorCount)** | `Number`               | `3`           | number of random colours when the color is set as `random`                                   |
-| **[spawnFromPoint](#spawnFromPoint)**     | `Boolean`              | `false`       | when `true`, particles spawn from configured points and move radially outward                |
-| **[spawnFromCenter](#spawnFromCenter)**   | `Boolean`              | `false`       | alias of `spawnFromPoint`                                                                    |
-| **[spawnArea](#spawnArea)**               | `Number`               | `20`          | spawn circle diameter as % of canvas width (0–90) when `spawnFromPoint` is true              |
-| **[spawnLocations](#spawnLocations)**     | `Array<Array<Number>>` | `[[50,50]]`   | array of [x,y] spawn origins as % of canvas width/height (each clamped 0..100)               |
-| **[staggerSpawn](#staggerSpawn)**         | `Number`               | `0`           | when `> 0` and `spawnFromPoint`, staggers initial spawns over this many seconds              |
-| **[imageUrl](#imageUrl)**                 | `String`/`Array`       |               | if shape is `image`, define an image url (can be data-uri, **should be square (1:1 ratio)**) |
+| option                                    | type                   | default       | description                                                                                        |
+| ----------------------------------------- | ---------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| **[composition](#composition)**           | `String`               | `source-over` | canvas `globalCompositeOperation` value for particles                                              |
+| **[trails](#trails)**                     | `Boolean`              | `false`       | leave a streak behind each particle                                                                |
+| **[trailOpacity](#trailopacity)**         | `Number`               | `0.08`        | how quickly that streak fades, `0 - 1`                                                             |
+| **[count](#count)**                       | `Number`               | `50`          | number of particles on the canvas simultaneously                                                   |
+| **[speed](#speed)**                       | `Number`               | `10`          | default velocity of every particle                                                                 |
+| **[parallax](#parallax)**                 | `Number`               | `0`           | strength of size-based speed variation 0–100 (0 = off; smaller slower, larger faster)              |
+| **[direction](#direction)**               | `Number`               | `180`         | default direction in degrees (0 = ↑, 180 = ↓); ignored when `spawnFromPoint` is true               |
+| **[xVariance](#xVariance)**               | `Number`               | `2`           | random deviation of particles on x-axis from default direction                                     |
+| **[yVariance](#yVariance)**               | `Number`               | `2`           | random deviation of particles on y-axis from default direction                                     |
+| **[rotate](#rotate)**                     | `Boolean`              | `true`        | can particles rotate                                                                               |
+| **[align](#align)**                       | `Boolean`              | `false`       | orient particles along their path of travel; overrides `rotate`                                    |
+| **[rotation](#rotation)**                 | `Number`               | `1`           | default rotational speed for every particle                                                        |
+| **[alphaSpeed](#alphaSpeed)**             | `Number`               | `10`          | rate of change in alpha over time                                                                  |
+| **[alphaVariance](#alphaVariance)**       | `Number`               | `1`           | random deviation of alpha change                                                                   |
+| **[minAlpha](#minAlpha)**                 | `Number`               | `0`           | minumum alpha value of every particle                                                              |
+| **[maxAlpha](#maxAlpha)**                 | `Number`               | `1`           | maximum alpha value of every particle                                                              |
+| **[minSize](#minSize)**                   | `Number`               | `1`           | minimum size of every particle                                                                     |
+| **[maxSize](#maxSize)**                   | `Number`               | `10`          | maximum size of every particle                                                                     |
+| **[bounce](#bounce)**                     | `Boolean`              | `false`       | should the particles bounce off edge of canvas                                                     |
+| **[drift](#drift)**                       | `Number`               | `1`           | side-to-side drift perpendicular to each particle’s direction of travel                            |
+| **[glow](#glow)**                         | `Number`               | `0`           | the glow effect size of each particle                                                              |
+| **[twinkle](#twinkle)**                   | `Boolean`              | `false`       | particles to exhibit an alternative alpha transition as "twinkling"                                |
+| **[style](#style)**                       | `String`               | `fill`        | fill style of particles (one of; `fill`, `stroke` or `both`)                                       |
+| **[shape](#shape)**                       | `String`/`Array`       | `circle`      | shape of particles (any of; circle, square, triangle, diamond, line, image, character) or "random" |
+| **[color](#color)**                       | `String`/`Array`       | `random`      | css color as string, or array of color strings (can also be `random`)                              |
+| **[randomColor](#randomColor)**           | `Function`             | `randomHsl()` | function for returning a random color when the color is set as `random`                            |
+| **[randomColorCount](#randomColorCount)** | `Number`               | `3`           | number of random colours when the color is set as `random`                                         |
+| **[spawnFromPoint](#spawnFromPoint)**     | `Boolean`              | `false`       | when `true`, particles spawn from configured points and move radially outward                      |
+| **[spawnFromCenter](#spawnFromCenter)**   | `Boolean`              | `false`       | alias of `spawnFromPoint`                                                                          |
+| **[spawnArea](#spawnArea)**               | `Number`               | `20`          | spawn circle diameter as % of canvas width (0–90) when `spawnFromPoint` is true                    |
+| **[spawnLocations](#spawnLocations)**     | `Array<Array<Number>>` | `[[50,50]]`   | array of [x,y] spawn origins as % of canvas width/height (each clamped 0..100)                     |
+| **[staggerSpawn](#staggerSpawn)**         | `Number`               | `0`           | when `> 0` and `spawnFromPoint`, staggers initial spawns over this many seconds                    |
+| **[imageUrl](#imageUrl)**                 | `String`/`Array`       |               | if shape is `image`, define an image url (can be data-uri, **should be square (1:1 ratio)**)       |
+| **[characters](#characters)**             | `String`/`Array`       | `[]`          | if shape is `character`, glyphs to draw; each item keeps only its first character                  |
 
 ---
 
@@ -365,7 +369,7 @@ Will accept [any of the values that are provided as part of the Canvas API](http
 - Type: `Boolean`
 - Default: `false`
 
-Off by default. Turn it on and each particle leaves a streak. The page behind the canvas shows through as the streak fades. Length stays about the same at 60fps and 120fps. It costs a bit extra, so leave it off if you don't need it. On a phone, use fewer particles.
+Off by default. Turn it on and each particle leaves a streak. The streak dims a little on every frame, and the page behind the canvas shows through as it fades. Length stays about the same at 60fps and 120fps. It costs a bit extra, so leave it off if you don't need it. On a phone, use fewer particles.
 
 ## `trailOpacity`
 - Type: `Number`
@@ -630,12 +634,13 @@ the more chance there is of a performance penalty. It should be OK up to `50`.
 ## `shape`
 - Type: `String` / `Array<String>`
 - Default: `"circle"`
-- Values: `"circle"`, `"square"`, `"triangle"`, `"line"`, `"diamond"`, `"star"` or `"image"`
+- Values: `"circle"`, `"square"`, `"triangle"`, `"line"`, `"diamond"`, `"star"`, `"image"` or `"character"`
 
 Determine the shape of all the particles.  
 If an array of shapes (`[ "circle", "star", "diamond" ]`) is given, then each particle will
 be assigned a random shape form the array. Additionally `"image"` can be used to [define a custom
-particle shape from an image when combined with `imageUrl`](#imageUrl).
+particle shape from an image when combined with `imageUrl`](#imageUrl), and `"character"`
+[draws glyphs from `characters`](#characters).
 
 ## `imageUrl`
 - Type: `String` / `Array<String>`
@@ -649,6 +654,18 @@ will be assigned a random image as it's shape from the array.
 
 - ℹ `imageUrl` only has an effect [if a `shape` in the array is; `"image"`](#shape).
 - ℹ `imageUrl` can accept **svg**, but the `<svg>` root needs a width/height. [(see issue)](https://github.com/simeydotme/sparticles/issues/2);
+
+## `characters`
+- Type: `String` / `Array<String>`
+- Default: `[]`
+- Values: one or more strings; each item keeps only its first character
+
+Glyphs used when [`shape` is `"character"`](#shape). Each particle picks one at random.
+`"A!"` and `"A extra"` both become `"A"`. The sprite is drawn once per color in the
+system font, then tinted and glowed the same way as an image. `style` does not apply.
+
+- ℹ `characters` only has an effect [if a `shape` in the array is; `"character"`](#shape).
+- ℹ an empty list falls back to `"*"`.
 
 # motion
 
@@ -688,9 +705,9 @@ With a flow field on, chaos is the particle that strays. Drift is still the side
 
 # plugins
 
-Pulse, chaos, and the flow field are not in the base script. Import the one you want and register it before creating an instance. The base bundle stays the same if you never do. [Motion](#motion) is how chaos and the flow field feel next to drift.
+Pulse, chaos, the flow field, and parallax blur are not in the base script. Import the one you want and register it before creating an instance. The base bundle stays the same if you never do. [Motion](#motion) is how chaos and the flow field feel next to drift.
 
-To write your own, see [PLUGINS.md](PLUGINS.md) for the register API, hooks, and a small example.
+To write your own, see [PLUGINS.md](PLUGINS.md) for the register API, hooks, and a small example. [Build a plugin](build-a-plugin.md) is the parallax blur walk-through.
 
 ```js
 import Sparticles from "sparticles";
@@ -709,7 +726,7 @@ new Sparticles(node, {
 });
 ```
 
-On a plain script page, load `dist/sparticles.js` first, then `dist/pulse.js`, `dist/chaos.js`, and/or `dist/flow-field.js`. Those files register themselves on the `Sparticles` global.
+On a plain script page, load `dist/sparticles.js` first, then `dist/pulse.js`, `dist/chaos.js`, `dist/flow-field.js`, and/or `dist/parallax-blur.js`. Those files register themselves on the `Sparticles` global.
 
 ## `pulse`
 - Type: `Boolean`
@@ -749,6 +766,20 @@ Each new instance is a different breeze. The test harness has **show fields**, w
 | ----------------- | --------- | ------- | --------------------------------------------------------------------------------------------- |
 | **flowField**     | `Boolean` | `false` | turn the flow field on                                                                        |
 | **flowAdherence** | `Number`  | `40`    | how far the field may bend `direction`, `0 - 100`. The same number bends less than it used to |
+
+## `parallaxBlur`
+- Type: `Number`
+- Default: off (`0` or omitted)
+- Plugin: `sparticles/parallax-blur`
+
+Pixels of blur on the largest particle. The smallest stays sharp. Sizes in between are linear. `0` is off. Each integer size is prepared once, when the instance starts, and the frame draws those pictures. Smaller particles are painted behind larger ones. This is separate from [parallax](#parallax), which changes speed by size. The walk-through is [build a plugin](build-a-plugin.md).
+
+`parallaxAlpha` multiplies the particle’s own alpha after [minAlpha](#minAlpha), [maxAlpha](#maxAlpha), [alphaSpeed](#alphaSpeed), and [alphaVariance](#alphaVariance) have set it. The smallest size keeps that alpha. The largest takes `parallaxAlpha`. Sizes in between are linear. `1` leaves the fade unchanged. It does nothing while `parallaxBlur` is `0`.
+
+| option            | type     | default | description                                                                  |
+| ----------------- | -------- | ------- | ---------------------------------------------------------------------------- |
+| **parallaxBlur**  | `Number` | `0`     | blur in pixels on the largest particle. `0` is off                           |
+| **parallaxAlpha** | `Number` | `1`     | alpha multiplier on the largest particle, `0 - 1`. `1` leaves the fade alone |
 
 # methods
 

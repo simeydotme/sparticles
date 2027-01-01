@@ -1,5 +1,6 @@
 <script>
   import StringField from "./String.svelte";
+  import CharactersField from "./Characters.svelte";
   import NumberField from "./Number.svelte";
   import List from "./List.svelte";
   import Color from "./Color.svelte";
@@ -24,6 +25,8 @@
     <Color option={key} {labelId} {...props} />
   {:else if type === "string"}
     <StringField option={key} {labelId} {...props} />
+  {:else if type === "characters"}
+    <CharactersField option={key} {labelId} {...props} />
   {:else if type === "boolean"}
     <BooleanField option={key} {labelId} {...props} />
   {/if}

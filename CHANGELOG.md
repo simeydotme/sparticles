@@ -1,5 +1,17 @@
 # Change log
 
+## Unreleased
+
+- added `character` as a `shape`. Set `characters` to the glyphs to draw. Each item keeps only its first character. The sprite is baked once per color in the system font, same as an image. `style` does not apply. An empty list draws `"*"`.
+
+- `trails` fades on every frame. `trailOpacity` is still the fraction removed over 1/30s, split across the paints in that time, so a 60fps streak and a 120fps streak stay the same length. Taking the whole cut at the end of that window held several stamps at one alpha, which read as rings at higher speeds and shorter trails.
+
+- added `parallaxBlur` (pixels, `0` is off). The largest particle is blurred by that many pixels. The smallest stays sharp. Sizes in between are linear. Each integer size is prepared once, and the frame draws those pictures. Smaller particles are painted behind larger ones, same as when `parallax` is on. Import `sparticles/parallax-blur`. `parallax` still changes speed.
+
+- added `parallaxAlpha` (`1` leaves the fade alone) as an option of the `parallaxBlur` plugin. After a particle’s own alpha is set, the largest size is multiplied by that value. The smallest keeps its alpha. Sizes in between are linear. It applies only while `parallaxBlur` is on.
+
+- a plugin can prepare pictures in `prerender` and return one from `sprite` for the particle being drawn. `stamp` can still return a CSS filter, and that filter is paid for every particle, every frame. `alpha` runs after the fade has written `particle.alpha`, and should scale `drawAlpha`. With none of those hooks bound, the draw path is unchanged.
+
 ## 2.4.0
 
 - `glow` applies to image and SVG shapes. The halo matches the built-in shapes, and the image shrinks to leave room for it, same as a circle. A setup that already set `glow` on an image will start to show that halo.

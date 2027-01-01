@@ -1,6 +1,6 @@
 export const enums = {
   styles: ["fill", "stroke", "both"],
-  shapes: ["random", "circle", "square", "triangle", "diamond", "star", "line", "image"],
+  shapes: ["random", "circle", "square", "triangle", "diamond", "star", "line", "image", "character"],
   composites: [
     "source-over",
     "source-in",

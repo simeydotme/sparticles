@@ -18,11 +18,14 @@ export const LIBRARY_DEFAULTS = {
   flowField: false,
   glow: 0,
   imageUrl: "",
+  characters: [],
   maxAlpha: 1,
   maxSize: 10,
   minAlpha: 0,
   minSize: 1,
   parallax: 0,
+  parallaxBlur: 0,
+  parallaxAlpha: 1,
   pulse: false,
   pulseDuration: 2,
   pulseInterval: 2,
@@ -204,6 +207,16 @@ function validateOptionKey(key, val) {
     return { error: 'Skipped "' + key + '": expected a string or a non-empty array of strings.' };
   }
 
+  if (key === "characters") {
+    if (typeof val === "string") {
+      return { value: val };
+    }
+    if (Array.isArray(val) && val.every(function (s) { return typeof s === "string"; })) {
+      return { value: val };
+    }
+    return { error: 'Skipped "characters": expected a string or an array of strings.' };
+  }
+
   if (key === "composition") {
     if (typeof val === "string") {
       return { value: val };
@@ -248,6 +261,12 @@ function validateOptionKey(key, val) {
   }
   if (key === "flowAdherence" && (n < 0 || n > 100)) {
     return { error: 'Skipped "flowAdherence": out of range (0–100).' };
+  }
+  if (key === "parallaxBlur" && n < 0) {
+    return { error: 'Skipped "parallaxBlur": must be 0 or greater (pixels).' };
+  }
+  if (key === "parallaxAlpha" && (n < 0 || n > 1)) {
+    return { error: 'Skipped "parallaxAlpha": out of range (0–1).' };
   }
   if ((key === "pulseDuration" || key === "pulseInterval") && n < 0) {
     return { error: 'Skipped "' + key + '": must be 0 or greater (seconds).' };

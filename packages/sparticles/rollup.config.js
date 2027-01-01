@@ -102,6 +102,7 @@ export default [
   pluginBundle("src/plugins/pulse.js", "pulse", "SparticlesPulse"),
   pluginBundle("src/plugins/chaos.js", "chaos", "SparticlesChaos"),
   pluginBundle("src/plugins/flowField.js", "flow-field", "SparticlesFlowField"),
+  pluginBundle("src/plugins/parallaxBlur.js", "parallax-blur", "SparticlesParallaxBlur"),
 ];
 
 function pluginBundle(input, fileBase, globalName) {

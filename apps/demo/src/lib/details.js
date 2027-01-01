@@ -12,6 +12,10 @@ export const rowDetails = {
     "Base movement speed for all particles. 0 keeps them still (with only variance moving them); higher values move faster across the screen.",
   parallax:
     "How much particle speed varies with size to give a depth effect. 0 disables it; around 50 gives a strong near/far effect, 100 is very pronounced.",
+  parallaxBlur:
+    "Blur in pixels on the largest particle. The smallest stays sharp. 0 is off. parallax is the speed control. Prepared once per size, so the frame stays a plain draw. A wide size range uses more memory.",
+  parallaxAlpha:
+    "Alpha multiplier for the largest particle, used while parallax blur is on. The smallest keeps the alpha from min/max/speed/variance, then this size factor is applied. 1 leaves the fade alone. Sizes in between are linear.",
   drift:
     "Sideways wave perpendicular to each particle's travel. Each particle has its own phase, so they don't sway in step. Chaos is a wander, not this wave.",
   xVariance:
@@ -45,9 +49,11 @@ export const rowDetails = {
   color:
     "Particle color or palette. Use a CSS color string, an array of colors for multi-colored particles, or 'random' to let Sparticles generate colors.",
   shape:
-    "Particle shape or array of shapes (e.g. 'circle', 'square', 'star', 'image'). Arrays randomly pick a shape per particle; 'image' uses imageUrl.",
+    "Particle shape or array of shapes (e.g. 'circle', 'square', 'star', 'image', 'character'). Arrays randomly pick a shape per particle; 'image' uses imageUrl; 'character' uses characters.",
   imageUrl:
     "Image URL or array of URLs for particles when shape includes 'image'. Images should be square (1:1) for best results.",
+  characters:
+    "Glyphs to draw when shape includes 'character'. Each item keeps only its first character. Drawn in the system font and tinted like an image.",
   spawnFromPoint:
     "If true, particles spawn inside a circle at the configured locations and move radially outward. Direction is ignored. Pulse needs this. The flow field stays off.",
   spawnArea:

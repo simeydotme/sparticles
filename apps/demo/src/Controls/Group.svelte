@@ -4,15 +4,25 @@
   import chevron from "../assets/chevron.svg?raw";
   import { groups } from "../lib/groups.js";
 
-  let { name, visible = false, children } = $props();
+  let { name, visible = false, enabled = true, children } = $props();
 
   // Captures the starting open state. After that, toggle owns it.
+  // A disabled group starts closed even if it was left open.
   // svelte-ignore state_referenced_locally
   const stored = get(groups)[name];
   // svelte-ignore state_referenced_locally
-  let open = $state(stored === undefined ? visible : stored);
+  let open = $state((stored === undefined ? visible : stored) && enabled);
+
+  $effect(() => {
+    if (!enabled) {
+      open = false;
+    }
+  });
 
   function toggle() {
+    if (!enabled) {
+      return;
+    }
     open = !open;
     groups.update((current) => {
       current[name] = open;
@@ -22,7 +32,14 @@
 </script>
 
 <section class="group">
-  <button type="button" class="group-name" class:visible={open} onclick={toggle}>
+  <button
+    type="button"
+    class="group-name"
+    class:visible={open}
+    disabled={!enabled}
+    aria-expanded={open}
+    onclick={toggle}
+  >
     <span class="arrow">
       {@html chevron}
     </span>
@@ -98,5 +115,16 @@
     fill: rgb(210, 255, 240);
     background: black;
     padding-left: 2.8em;
+  }
+
+  .group-name:disabled,
+  .group-name:disabled:hover,
+  .group-name:disabled:active,
+  .group-name:disabled:focus {
+    color: #666;
+    fill: #555;
+    background: black;
+    cursor: default;
+    padding-left: 2.2em;
   }
 </style>

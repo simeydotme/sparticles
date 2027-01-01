@@ -15,6 +15,7 @@ export const Sparticle = function(parent, index) {
     this.colors = parent.colors;
     this.shapes = parent.shapes;
     this.images = parent.images;
+    this.characters = parent.characters;
     this.styles = parent.styles;
     this.index = typeof index === "number" ? index : 0;
     this.spawnAt = 0;
@@ -46,6 +47,7 @@ Sparticle.prototype.setup = function() {
   this.color = this.getColor();
   this.shape = this.getShape();
   this.image = this.getImage();
+  this.character = this.getCharacter();
   this.style = this.getStyle();
   this.rotation = _.rotate && !_.align ? radian(random(0, 360)) : 0;
   this.driftX = 0;
@@ -127,6 +129,7 @@ Sparticle.prototype.setSpawnFromAreaAndVelocity = function() {
   this.dx = this.getDeltaX();
   this.dy = this.getDeltaY();
   this.alpha = 0;
+  this.drawAlpha = 0;
   this.targetAlpha = random(_.minAlpha, _.maxAlpha);
   this.fadeInComplete = false;
   if (_.spawnFromPoint && _.staggerSpawn > 0 && !this.hasSpawned) {
@@ -154,6 +157,7 @@ Sparticle.prototype.init = function() {
   if (_.speed > 0 || _.alphaSpeed === 0) {
     this.alpha = random(_.minAlpha, _.maxAlpha);
   }
+  this.drawAlpha = this.alpha;
   if (_.spawnFromPoint) {
     this.setSpawnFromAreaAndVelocity();
   } else if (this.parent && this.parent.flowing && this.parent.flowPad) {
@@ -320,6 +324,18 @@ Sparticle.prototype.getImage = function() {
 };
 
 /**
+ * get a random character for the particle from the
+ * trimmed characters list on the parent instance
+ * @returns {String} - random character from the characters array
+ */
+Sparticle.prototype.getCharacter = function() {
+  if (this.characters && this.characters.length) {
+    return randomArray(this.characters);
+  }
+  return "*";
+};
+
+/**
  * get the style of the particle, either "fill" or "stroke"
  * depending on the settings as fill/stroke/both
  * @returns {String} - either "fill" or "stroke"
@@ -459,12 +475,19 @@ Sparticle.prototype.update = function() {
     if (time < this.spawnAt) {
       // not yet spawned; keep invisible and stationary
       this.alpha = 0;
+      this.drawAlpha = 0;
       return this;
     }
     this.hasSpawned = true;
   }
   this.updatePosition();
   this.updateAlpha();
+  // Keep `alpha` as the fade/twinkle state. Plugins scale `drawAlpha` for
+  // this frame, so the next update still sees the unmultiplied value.
+  if (this.parent.modules) {
+    this.drawAlpha = this.alpha;
+    this.parent.hook("alpha", this);
+  }
   return this;
 };
 
@@ -645,20 +668,51 @@ Sparticle.prototype.updateDrift = function() {
 
 Sparticle.prototype.render = function(canvasses) {
   let particleCanvas;
-  if (this.shape !== "image") {
-    particleCanvas = canvasses[this.color][this.shape][this.style];
-  } else {
+  if (this.shape === "image") {
     particleCanvas = canvasses[this.color][this.shape][this.image];
+  } else if (this.shape === "character") {
+    particleCanvas = canvasses[this.color][this.shape][this.character];
+  } else {
+    particleCanvas = canvasses[this.color][this.shape][this.style];
   }
   const canvasSize = particleCanvas.width;
+  const ctx = this.ctx;
+  // A baked sprite is already the on-screen size, halo included. A stamp
+  // filter is also in screen pixels. Either one skips the scaled draw,
+  // which would shrink or grow that radius with the sprite.
+  let baked;
+  if (this.parent.spriting) {
+    baked = this.parent.hookResult("sprite", this);
+  }
+  let filter;
+  if (this.parent.stamping) {
+    filter = this.parent.hookResult("stamp", this);
+  }
+  if ((baked && baked.canvas) || filter) {
+    const pad = baked && baked.canvas ? baked.pad || 0 : 0;
+    const image = baked && baked.canvas ? baked.canvas : particleCanvas;
+    ctx.save();
+    if (filter) {
+      ctx.filter = filter;
+    }
+    ctx.globalAlpha = clamp(this.parent.modules ? this.drawAlpha : this.alpha, 0, 1);
+    this.renderRotate();
+    if (baked && baked.canvas) {
+      ctx.drawImage(image, this.px - pad, this.py - pad);
+    } else {
+      ctx.drawImage(image, 0, 0, canvasSize, canvasSize, this.px, this.py, this.size, this.size);
+    }
+    ctx.restore();
+    return this;
+  }
   const scale = this.size / canvasSize;
   const px = this.px / scale;
   const py = this.py / scale;
-  this.ctx.globalAlpha = clamp(this.alpha, 0, 1);
+  ctx.globalAlpha = clamp(this.parent.modules ? this.drawAlpha : this.alpha, 0, 1);
   this.renderRotate();
-  this.ctx.transform(scale, 0, 0, scale, 0, 0);
-  this.ctx.drawImage(particleCanvas, 0, 0, canvasSize, canvasSize, px, py, canvasSize, canvasSize);
-  this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.transform(scale, 0, 0, scale, 0, 0);
+  ctx.drawImage(particleCanvas, 0, 0, canvasSize, canvasSize, px, py, canvasSize, canvasSize);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   return this;
 };
 

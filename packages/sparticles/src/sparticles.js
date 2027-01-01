@@ -28,8 +28,9 @@ import { Sparticle } from "./sparticle.js";
  * @param {Number} [options.glow=0] - the glow effect size of each particle
  * @param {Boolean} [options.twinkle=false] - particles to exhibit an alternative alpha transition as "twinkling"
  * @param {String} [options.style=fill] - fill style of particles (one of; "fill", "stroke" or "both")
- * @param {(String|String[])} [options.shape=circle] - shape of particles (any of; circle, square, triangle, diamond, line, image) or "random"
+ * @param {(String|String[])} [options.shape=circle] - shape of particles (any of; circle, square, triangle, diamond, line, image, character) or "random"
  * @param {(String|String[])} [options.imageUrl=] - if shape is "image", define an image url (can be data-uri, must be square (1:1 ratio))
+ * @param {(String|String[])} [options.characters=] - if shape is "character", glyphs to draw; each item keeps only its first character
  * @param {(String|String[])} [options.color=random] - css color as string, or array of color strings (can also be "random")
  * @param {Function} [options.randomColor=randomHsl(index,total)] - a custom function for setting the random colors when color="random"
  * @param {Number} [options.randomColorCount=3] - the number of random colors to generate when color is "random"
@@ -67,6 +68,7 @@ const Sparticles = function(node, options, width, height) {
     drift: 1,
     glow: 0,
     imageUrl: "",
+    characters: [],
     maxAlpha: 1,
     maxSize: 10,
     minAlpha: 0,
@@ -107,14 +109,27 @@ const Sparticles = function(node, options, width, height) {
    */
   this.init = function() {
     this.modules = null;
+    this.stamping = false;
+    this.spriting = false;
+    this.sortBySize = false;
     this.bindModules();
     this.sparticles = [];
     this.colors = this.getColorArray();
     this.shapes = this.getShapeArray();
     this.styles = this.getStyleArray();
     this.imageUrls = this.getImageArray();
+    this.characters = this.getCharacterArray();
     this.setupMainCanvas();
     this.setupOffscreenCanvasses(() => {
+      // Sharp sprites exist now. Plugins prepare pictures from them before
+      // the first particle is placed, and again when a late image load fires this.
+      if (this.modules) {
+        for (let i = 0; i < this.modules.length; i++) {
+          if (this.modules[i].prerender) {
+            this.modules[i].prerender(this);
+          }
+        }
+      }
       this.createSparticles();
       this.start();
     });
@@ -228,11 +243,11 @@ const Sparticles = function(node, options, width, height) {
   };
 
   /**
-   * sort the particle array by size so that parallax effect
-   * doesn't appear to have slower/smaller particles in foreground
+   * Paint smaller particles first so they sit behind larger ones.
+   * `parallax` asks for this. A plugin can too, by setting `sortBySize`.
    */
   this.sort = function() {
-    if (this.settings.parallax) {
+    if (this.settings.parallax || this.sortBySize) {
       this.sparticles.sort((a, b) => a.size - b.size);
     }
   };
@@ -282,6 +297,27 @@ Sparticles.prototype.getImageArray = function() {
 };
 
 /**
+ * keep the first character of each item, drop blanks and repeats
+ * @returns {Array} - array of single characters for use in rendering
+ */
+Sparticles.prototype.getCharacterArray = function() {
+  const source = this.settings.characters;
+  const raw = Array.isArray(source) ? source : source == null || source === "" ? [] : [source];
+  const characters = [];
+  for (let i = 0; i < raw.length; i++) {
+    const text = String(raw[i] == null ? "" : raw[i]).trim();
+    if (!text) {
+      continue;
+    }
+    const character = Array.from(text)[0];
+    if (character && characters.indexOf(character) === -1) {
+      characters.push(character);
+    }
+  }
+  return characters.length ? characters : ["*"];
+};
+
+/**
  * convert the input style to an array
  * @returns {Array} - array of styles for use in rendering
  */
@@ -321,6 +357,9 @@ Sparticles.prototype.setupOffscreenCanvasses = function(callback) {
   const shapes = this.shapes.filter((item, index) => this.shapes.indexOf(item) === index);
   const styles = this.styles.filter((item, index) => this.styles.indexOf(item) === index);
   const imageUrls = this.imageUrls.filter((item, index) => this.imageUrls.indexOf(item) === index);
+  const characters = this.characters.filter(
+    (item, index) => this.characters.indexOf(item) === index
+  );
   const imageCount = colors.length * imageUrls.length;
   const canvasCount = colors.length * shapes.length * styles.length;
   let imagesLoaded = 0;
@@ -354,6 +393,12 @@ Sparticles.prototype.setupOffscreenCanvasses = function(callback) {
 
           image.src = imageUrl;
         });
+      } else if (shape === "character") {
+        characters.forEach(character => {
+          const canvas = document.createElement("canvas");
+          this.canvasses[color][shape][character] = canvas;
+          this.drawOffscreenCanvasForCharacter(character, color, canvas);
+        });
       } else {
         styles.forEach(style => {
           const canvas = document.createElement("canvas");
@@ -369,6 +414,14 @@ Sparticles.prototype.setupOffscreenCanvasses = function(callback) {
       }
     });
   });
+
+  if (callback && shapes.indexOf("character") !== -1 && shapes.indexOf("image") === -1) {
+    const builtinShapes = shapes.filter(shape => shape !== "character");
+    const builtinCount = colors.length * builtinShapes.length * styles.length;
+    if (canvassesCreated === builtinCount) {
+      callback();
+    }
+  }
 };
 
 /**
@@ -678,6 +731,46 @@ Sparticles.prototype.drawOffscreenCanvasForImage = function(image, color, canvas
 };
 
 /**
+ * create, setup and render an offscreen canvas for a
+ * Character Particle of the given color.
+ * Drawn in the system font, then tinted and glowed like an image sprite.
+ * @param {String} character - a single character to draw
+ * @param {String} color - the color to fill with
+ * @param {HTMLCanvasElement} canvas - the canvas element
+ * @returns {HTMLCanvasElement} - the created offscreen canvas
+ */
+Sparticles.prototype.drawOffscreenCanvasForCharacter = function(character, color, canvas) {
+  const size = this.getOffscreenCanvasSize();
+  const ctx = canvas.getContext("2d");
+  const glow = this.getGlowSize(size);
+  const glowSize = glow && size ? glow : 0;
+  const canvasSize = Math.ceil(size + glowSize);
+  canvas.width = canvasSize;
+  canvas.height = canvasSize;
+
+  const glyph = glowSize ? document.createElement("canvas") : canvas;
+  const gctx = glowSize ? glyph.getContext("2d") : ctx;
+  if (glowSize) {
+    glyph.width = size;
+    glyph.height = size;
+  }
+  // System UI font. The sprite is baked at maxSize and scaled to the particle.
+  gctx.fillStyle = color;
+  gctx.font = Math.round(size * 0.82) + "px sans-serif";
+  gctx.textAlign = "center";
+  gctx.textBaseline = "middle";
+  gctx.fillText(character, size / 2, size / 2);
+
+  if (glowSize) {
+    const offset = (canvasSize - size) / 2;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = glowSize / 2;
+    ctx.drawImage(glyph, offset, offset);
+  }
+  return canvas;
+};
+
+/**
  * - progress the time since the last frame
  * - wipe the canvas, or fade it when trails are on
  * - update each sparticle,
@@ -726,10 +819,10 @@ Sparticles.prototype.drawFrame = function(t) {
 // back on a once a * trailOpacity is under 0.5, so the pixel never reaches 0.
 // Subtracting this half-step makes that floor move.
 const TRAIL_ALPHA_BIAS = 0.5 / 255;
-// Fade on a wall-clock cadence, not every paint. At 120fps that is every
-// fourth frame; at 60fps every second. Trail length then matches across
-// refresh rates, and a low trailOpacity stays about 4× longer at 120fps
-// than a per-frame fade would.
+// `trailOpacity` is the fraction removed over this long. Each paint takes its
+// share of that window, so 60fps and 120fps stay the same length and each
+// stamp is a step fainter than the next. Applying the whole fraction at the
+// end of the window holds several stamps at one alpha, and the trail rings.
 const TRAIL_FADE_INTERVAL = 4 / 120;
 const TRAIL_FILTER_ID = "sparticles-trail-fade";
 const TRAIL_FILTER_REF = "url(#" + TRAIL_FILTER_ID + ")";
@@ -821,38 +914,62 @@ function trailFilterWorks() {
   }
 }
 
-function applyTrailFilter(keep) {
+function applyTrailFilter(keep, intercept) {
   if (!trailFilterWorks()) return false;
   const funcA = Sparticles._trailFilterNode;
   if (!funcA) return false;
-  if (funcA._spKeep !== keep) {
+  if (funcA._spKeep !== keep || funcA._spBias !== intercept) {
     funcA._spKeep = keep;
+    funcA._spBias = intercept;
     funcA.setAttribute("slope", String(keep));
-    funcA.setAttribute("intercept", String(-TRAIL_ALPHA_BIAS));
+    funcA.setAttribute("intercept", String(intercept));
   }
   return true;
+}
+
+function trailFadeBuffer(instance, width, height) {
+  let buffer = instance._trailBuffer;
+  if (!buffer) {
+    buffer = instance._trailBuffer = document.createElement("canvas");
+    instance._trailBufferCtx = buffer.getContext("2d");
+    instance._trailBufferCtx.imageSmoothingEnabled = false;
+  }
+  if (buffer.width !== width || buffer.height !== height) {
+    buffer.width = width;
+    buffer.height = height;
+  }
+  const bctx = instance._trailBufferCtx;
+  bctx.globalAlpha = 1;
+  bctx.globalCompositeOperation = "source-over";
+  bctx.filter = "none";
+  bctx.clearRect(0, 0, width, height);
+  bctx.drawImage(instance.canvas, 0, 0);
+  return buffer;
 }
 
 /**
  * Keep the previous frame, faded, without painting a background color.
  * Only called when `trails` is on.
  *
- * Canvas alpha is 256 steps. Multiplying by `1 - trailOpacity` rounds, and
- * once a step is smaller than half a level the same value comes back, so the
- * pixel never reaches 0. That floor is about 6/255 at the default 0.08, and
- * 2/255 at 0.2. A `destination-out` fill and drawing the canvas back at a
- * lower `globalAlpha` both do that multiply. On current Chrome and Edge the
- * rounded value sticks, including when the canvas is on the GPU.
+ * `trailOpacity` is the fraction removed over `TRAIL_FADE_INTERVAL`. This
+ * splits that fraction across the paints in the window. A full cut at the end
+ * of the window is what left the rings: several stamps sat at one alpha, then
+ * the whole streak stepped down.
  *
- * The fade is an SVG alpha filter: the same multiply, then minus half a level,
- * so every step above 0 moves down. The filter is probed once. If a browser
- * will not apply it, the frame uses the `globalAlpha` copy and the stain can
- * remain. The spare canvas is allocated only while a partial fade is in use.
+ * Canvas alpha is 256 steps. The per-frame cut is a `destination-out` fill,
+ * which multiplies. Once a step is smaller than half a level the same value
+ * comes back, so the pixel never reaches 0. That floor is about 6/255 at the
+ * default 0.08, and 2/255 at 0.2, on current Chrome and Edge, including a
+ * GPU-backed canvas. A plain `globalAlpha` blit does the same multiply.
  *
- * Partial fades run on a wall-clock interval (`TRAIL_FADE_INTERVAL`, every
- * fourth frame at 120fps), not every paint. Frames in between leave the
- * canvas alone and draw on top. A full clear (`trailOpacity` 1) still runs
- * every frame.
+ * The SVG filter is the multiply plus a subtract. Half a level is accumulated
+ * and applied in one pass, so the rounding moves and the floor can reach 0.
+ * Composite modes cannot subtract. The filter is probed once. If a browser
+ * will not apply it, the multiply still runs and the stain can remain. The
+ * spare canvas is allocated only for that subtract.
+ *
+ * A full clear (`trailOpacity` 1) still runs every frame. No delta (a manual
+ * drawFrame) counts as one whole interval, so a single call still fades.
  */
 Sparticles.prototype.fadeForTrail = function() {
   const ctx = this.ctx;
@@ -868,66 +985,59 @@ Sparticles.prototype.fadeForTrail = function() {
   ctx.filter = "none";
   ctx.globalAlpha = 1;
   if (!(fade > 0)) {
-    this._trailFadeWait = 0;
+    this._trailBias = 0;
     return;
   }
   if (fade >= 1) {
-    this._trailFadeWait = 0;
+    this._trailBias = 0;
     ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = composition;
     return;
   }
-  // No delta (a manual drawFrame) counts as one fade step so a single call
-  // still fades. Timed frames accumulate toward TRAIL_FADE_INTERVAL.
   const step = this.dt > 0 ? this.dt : TRAIL_FADE_INTERVAL;
-  this._trailFadeWait = (this._trailFadeWait || 0) + step;
-  if (this._trailFadeWait < TRAIL_FADE_INTERVAL) {
-    return;
+  const steps = step / TRAIL_FADE_INTERVAL;
+  const keep = Math.pow(1 - fade, steps);
+  this._trailBias = (this._trailBias || 0) + TRAIL_ALPHA_BIAS * steps;
+  let bias = 0;
+  if (this._trailBias >= TRAIL_ALPHA_BIAS - 1e-8) {
+    bias = this._trailBias;
+    this._trailBias = 0;
   }
-  this._trailFadeWait -= TRAIL_FADE_INTERVAL;
-  // A long hitch can owe more than one fade; catch up next frame instead of
-  // stacking filter passes in this one.
-  if (this._trailFadeWait > TRAIL_FADE_INTERVAL) {
-    this._trailFadeWait = TRAIL_FADE_INTERVAL;
-  }
-  let buffer = this._trailBuffer;
-  if (!buffer) {
-    buffer = this._trailBuffer = document.createElement("canvas");
-    this._trailBufferCtx = buffer.getContext("2d");
-    this._trailBufferCtx.imageSmoothingEnabled = false;
-  }
-  if (buffer.width !== width || buffer.height !== height) {
-    buffer.width = width;
-    buffer.height = height;
-  }
-  const bctx = this._trailBufferCtx;
-  bctx.globalAlpha = 1;
-  bctx.globalCompositeOperation = "source-over";
-  bctx.clearRect(0, 0, width, height);
-  bctx.drawImage(this.canvas, 0, 0);
-  ctx.globalCompositeOperation = "source-over";
-  ctx.clearRect(0, 0, width, height);
-  const keep = 1 - fade;
-  const smooth = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = false;
-  try {
-    if (applyTrailFilter(keep)) {
+  let faded = false;
+  if (bias > 0 && applyTrailFilter(keep, -bias)) {
+    const buffer = trailFadeBuffer(this, width, height);
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    try {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.clearRect(0, 0, width, height);
       ctx.filter = TRAIL_FILTER_REF;
       ctx.drawImage(buffer, 0, 0);
-    } else {
-      ctx.globalAlpha = keep;
+      faded = true;
+    } catch (err) {
+      Sparticles._trailFilter = false;
+      ctx.filter = "none";
+      ctx.globalCompositeOperation = "source-over";
+      ctx.clearRect(0, 0, width, height);
       ctx.drawImage(buffer, 0, 0);
     }
-  } catch (err) {
-    Sparticles._trailFilter = false;
     ctx.filter = "none";
-    ctx.globalAlpha = keep;
-    ctx.drawImage(buffer, 0, 0);
+    ctx.imageSmoothingEnabled = smooth;
+  }
+  if (!faded) {
+    if (bias > 0) {
+      this._trailBias += bias;
+    }
+    const erase = 1 - keep;
+    if (erase > 0) {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "rgba(0,0,0," + erase.toFixed(6) + ")";
+      ctx.fillRect(0, 0, width, height);
+    }
   }
   ctx.filter = "none";
   ctx.globalAlpha = 1;
-  ctx.imageSmoothingEnabled = smooth;
   ctx.globalCompositeOperation = composition;
 };
 
@@ -940,20 +1050,34 @@ Sparticles.prototype.fadeForTrail = function() {
  * - name {String}
  * - order {Number} lower runs first. Pulse is 0, flow field is 10, chaos is 20
  *   so the field coaxes before chaos adds a deviation, and pulse can claim a recycle.
+ *   Parallax blur is 30. That number only sorts the registry; the hook is not motion.
  * - enabled(settings) -> Boolean. Checked before `defaults` are copied on.
  * - defaults {Object} copied onto settings only for keys still undefined.
  * - create(instance) once per instance.
- * - resize(instance) after the canvas size changes.
- * - tick(instance) once per frame, after `dt` and `time` advance.
+ * - prerender(instance) once the sharp sprites exist, before particles are created.
+ *   Prepare pictures here. A second call can follow a late image load.
  * - setup(particle) at the end of each particle setup, including recycles.
  * - ready(particle) at the end of init.
+ * - resize(instance) after the canvas size changes, before particles are reset.
+ * - tick(instance) once per frame, after `dt` and `time` advance.
  * - gate(particle) return false to skip the rest of that particle's update.
+ * - alpha(particle) after the fade/twinkle has written `particle.alpha`.
+ *   Scale `particle.drawAlpha`. Leave `particle.alpha` alone, or the next
+ *   frame's min/max fade reads the multiplied value.
  * - influence(particle) may change `dx` / `dy` only.
- * - recycle(particle) return false to consume it (no edge wrap), "hold" to keep
- *   integrating off-canvas, or undefined to leave the default wrap in place.
- * - paint(instance) after the particles are drawn. Debug overlay only.
  * - bounced(particle) after a bounce has reversed velocity. Chaos retargets
  *   its saved heading here, or the wander pulls the particle back into the edge.
+ * - recycle(particle) return false to consume it (no edge wrap), "hold" to keep
+ *   integrating off-canvas, or undefined to leave the default wrap in place.
+ * - sprite(particle) return the picture to draw for this particle, or undefined
+ *   to keep the shared sprite. Runs only when a bound plugin has `sprite`.
+ *   `{ canvas, pad }` is drawn 1:1, with `pad` pixels of halo around the size.
+ * - stamp(particle) return a CSS filter for this sprite only, or undefined to
+ *   leave the draw alone. Runs only when a bound plugin has `stamp`. The filter
+ *   is in screen pixels and is paid on every particle, every frame. Bake a
+ *   `sprite` when the look does not change between frames. `paint` is still
+ *   the debug overlay after the frame.
+ * - paint(instance) after the particles are drawn. Debug overlay only.
  */
 Sparticles._plugins = [];
 
@@ -979,6 +1103,9 @@ Sparticles.use = function(plugin) {
 Sparticles.prototype.bindModules = function() {
   this.modules = null;
   this.flowing = false;
+  this.stamping = false;
+  this.spriting = false;
+  this.sortBySize = false;
   this.pulsing = false;
   this.flowPad = 0;
   const list = Sparticles._plugins;
@@ -1001,6 +1128,12 @@ Sparticles.prototype.bindModules = function() {
           this.settings[key] = defaults[key];
         }
       }
+    }
+    if (typeof plugin.stamp === "function") {
+      this.stamping = true;
+    }
+    if (typeof plugin.sprite === "function") {
+      this.spriting = true;
     }
     active.push(plugin);
   }

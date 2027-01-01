@@ -1,0 +1,1 @@
+packages/sparticles/build-a-plugin.md

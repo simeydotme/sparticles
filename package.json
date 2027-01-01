@@ -12,6 +12,7 @@
     "./pulse": "./dist/pulse.mjs",
     "./chaos": "./dist/chaos.mjs",
     "./flow-field": "./dist/flow-field.mjs",
+    "./parallax-blur": "./dist/parallax-blur.mjs",
     "./dist/*": "./dist/*"
   },
   "repository": {

@@ -4,14 +4,101 @@ import Sparticles from "../dist/sparticles.mjs";
 import { pulseEnvelope } from "../dist/pulse.mjs";
 import { curlVector, fieldPhase } from "../dist/flow-field.mjs";
 import "../dist/chaos.mjs";
+import { blurSpritePad, parallaxBlurRadius, parallaxAlphaFactor } from "../dist/parallax-blur.mjs";
 
-test("plugins register once, pulse then flow then chaos", () => {
+test("plugins register once, pulse then flow then chaos then parallax blur", () => {
   assert.deepEqual(
     Sparticles._plugins.map(plugin => plugin.name),
-    ["pulse", "flowField", "chaos"]
+    ["pulse", "flowField", "chaos", "parallaxBlur"]
   );
   Sparticles.use(Sparticles._plugins[0]);
-  assert.equal(Sparticles._plugins.length, 3);
+  assert.equal(Sparticles._plugins.length, 4);
+});
+
+test("parallax blur is sharp at min size and full at max size", () => {
+  assert.equal(parallaxBlurRadius(2, 2, 10, 8), 0);
+  assert.equal(parallaxBlurRadius(10, 2, 10, 8), 8);
+  assert.equal(parallaxBlurRadius(6, 2, 10, 8), 4);
+  assert.equal(parallaxBlurRadius(4, 4, 4, 8), 0);
+  assert.equal(parallaxBlurRadius(6, 2, 10, 0), 0);
+  assert.equal(parallaxBlurRadius(0, 2, 10, 8), 0);
+  assert.equal(parallaxBlurRadius(16, 2, 10, 8), 8);
+});
+
+test("parallax alpha is full at min size and the set value at max size", () => {
+  assert.equal(parallaxAlphaFactor(2, 2, 10, 0.2), 1);
+  assert.equal(parallaxAlphaFactor(10, 2, 10, 0.2), 0.2);
+  assert.equal(parallaxAlphaFactor(6, 2, 10, 0.2), 0.6);
+  assert.equal(parallaxAlphaFactor(4, 4, 4, 0.2), 1);
+  assert.equal(parallaxAlphaFactor(6, 2, 10, 1), 1);
+  assert.equal(parallaxAlphaFactor(0, 2, 10, 0.2), 1);
+  assert.equal(parallaxAlphaFactor(16, 2, 10, 0.2), 0.2);
+  assert.equal(parallaxAlphaFactor(10, 2, 10, -1), 0);
+});
+
+test("parallax blur stays off at 0 and on above 0", () => {
+  const plugin = Sparticles._plugins.find(item => item.name === "parallaxBlur");
+  assert.equal(plugin.enabled({}), false);
+  assert.equal(plugin.enabled({ parallaxBlur: 0 }), false);
+  assert.equal(plugin.enabled({ parallaxBlur: 4 }), true);
+  assert.equal(plugin.enabled({ parallaxAlpha: 1 }), false);
+  assert.equal(plugin.enabled({ parallaxAlpha: 0.4 }), false);
+  assert.equal(plugin.enabled({ parallaxBlur: 4, parallaxAlpha: 0.4 }), true);
+});
+
+test("parallax alpha multiplies drawAlpha and leaves the fade alpha alone", () => {
+  const plugin = Sparticles._plugins.find(item => item.name === "parallaxBlur");
+  const particle = {
+    size: 10,
+    alpha: 0.8,
+    drawAlpha: 0.8,
+    settings: { minSize: 2, maxSize: 10, parallaxAlpha: 0.5 },
+  };
+  plugin.alpha(particle);
+  assert.equal(particle.alpha, 0.8);
+  assert.equal(particle.drawAlpha, 0.4);
+  particle.size = 2;
+  particle.drawAlpha = 0.8;
+  plugin.alpha(particle);
+  assert.equal(particle.drawAlpha, 0.8);
+});
+
+test("parallax blur padding is three radii, and a sharp size has none", () => {
+  assert.equal(blurSpritePad(0), 0);
+  assert.equal(blurSpritePad(4), 12);
+  assert.equal(blurSpritePad(2.5), 8);
+});
+
+test("parallax blur samples the baked size and does not filter the frame", () => {
+  const plugin = Sparticles._plugins.find(item => item.name === "parallaxBlur");
+  const sharp = { pad: 0, canvas: { mark: "sharp" } };
+  const soft = { pad: 12, canvas: { mark: "soft" } };
+  const particle = {
+    color: "white",
+    shape: "circle",
+    style: "fill",
+    size: 10,
+    parent: {
+      blurSprites: {
+        white: { circle: { fill: { 2: sharp, 10: soft } } },
+      },
+    },
+  };
+  assert.equal(plugin.sprite(particle), soft);
+  particle.size = 2;
+  assert.equal(plugin.sprite(particle), sharp);
+  particle.size = 7;
+  assert.equal(plugin.sprite(particle), undefined);
+  particle.shape = "image";
+  particle.image = "blob.svg";
+  particle.size = 10;
+  particle.parent.blurSprites.white.image = { "blob.svg": { 10: soft } };
+  assert.equal(plugin.sprite(particle), soft);
+  particle.shape = "character";
+  particle.character = "ア";
+  particle.parent.blurSprites.white.character = { ア: { 10: soft } };
+  assert.equal(plugin.sprite(particle), soft);
+  assert.equal(plugin.stamp, undefined);
 });
 
 test("pulse rise is one quarter and the fall lasts three times as long", () => {
