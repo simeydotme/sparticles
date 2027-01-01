@@ -32,3 +32,20 @@ When this is picked up:
 - Ship the swing as its own plugin, with a harness control. Add a demo control if it belongs on sparticlesjs.dev, and a changelog note under Unreleased.
 
 Status: not started.
+
+## Density
+
+Set how crowded the canvas looks, and let the particle total follow the canvas size. Snow on a phone and snow on a desktop keep the same spacing.
+
+`density` is particles per 100×100 pixels. At init, and whenever the canvas size changes, check width and height and set the live count from that density. A 400×400 canvas with density 5 holds 80 particles.
+
+When `density` is set, it overrides `count`. When it is unset, `count` stays as it is today, default 50. Pulse, `staggerSpawn`, and anything else that reads the particle total use the resolved count.
+
+When this is picked up:
+
+- Add `density` as an option. Leave it unset by default. A set value overrides `count`.
+- At init, and when the canvas size changes, set the live count from `density` and the canvas width and height.
+- Pulse, `staggerSpawn`, and the spawn loop read that resolved count.
+- Add a harness control. Add a demo control if it belongs on sparticlesjs.dev, and a changelog note under Unreleased.
+
+Status: not started.
