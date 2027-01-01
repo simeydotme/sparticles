@@ -17,7 +17,7 @@ yarn
 yarn build
 ```
 
-`yarn build` writes `packages/sparticles/dist/`. The page loads `dist/`, not `src/`.
+`yarn build` writes `dist/`. `packages/sparticles/dist` points at that folder. The page loads `dist/`, not `src/`.
 
 Create two files in `packages/sparticles/`, next to `dist/`. Leave the vanilla example alone. Write the plugin in `plugin-try.js`. Do not overwrite `src/plugins/parallaxBlur.js`.
 

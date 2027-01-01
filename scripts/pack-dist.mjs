@@ -1,8 +1,8 @@
 /**
- * The repo keeps root `dist` and `README.md` as symlinks into packages/sparticles.
- * npm pack skips those links, so a publish would omit the library.
- * prepack copies the real files into the places the package has always published
- * (`dist/*`, `src/sparticles.js`, README). postpack puts the symlinks back.
+ * Root `dist` is the real build. `README.md` stays a symlink into
+ * packages/sparticles, and npm pack skips that link, so a publish would omit
+ * the readme. prepack copies the real README and `src/sparticles.js` into the
+ * places the package has always published. postpack puts the symlink back.
  */
 import {
   cpSync,
@@ -27,7 +27,7 @@ function isSymlink(path) {
 
 function materialize() {
   const state = { links: {}, src: false };
-  for (const name of ["README.md", "dist"]) {
+  for (const name of ["README.md"]) {
     if (!isSymlink(name)) {
       continue;
     }

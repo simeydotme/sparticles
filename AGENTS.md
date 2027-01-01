@@ -5,7 +5,7 @@ Small, fast canvas particles for snow, sparkles, and stars. The base script is w
 ## Commands
 
 - `yarn` — install the library's dev dependencies. The demo has its own `apps/demo/package.json`; `yarn demo` installs that too.
-- `yarn build` — write `packages/sparticles/dist/`. Repo-root `dist` is a symlink to that folder. Examples load `dist/`, not `src/`.
+- `yarn build` — write `dist/`. `packages/sparticles/dist` is a symlink to that folder. Examples load `dist/`, not `src/`.
 - `yarn dev` — rebuild on change and serve http://localhost:5555/packages/sparticles/example/vanilla/vanilla.html (base library only).
 - `yarn test` — same server, opens http://localhost:5555/packages/sparticles/example/test/test.html (reduced harness).
 - `yarn test:logic` — pulse envelope, flow-field math, and a headless motion sim (wrap, bounce, align, chaos, pulse, flow). Imports `packages/sparticles/dist/`, so run `yarn build` first. Needs Node 18+.
@@ -18,7 +18,7 @@ Small, fast canvas particles for snow, sparkles, and stars. The base script is w
 
 The library is `packages/sparticles`. The demo site is `apps/demo`. Root `README.md` and `PLUGINS.md` symlink to the copies in the library folder.
 
-The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` and `README.md` are symlinks into `packages/sparticles`. npm pack does not follow those links, so `prepack` copies the real `dist/`, `README.md`, and `src/sparticles.js` into the tarball and `postpack` restores the symlinks. An install does not include `apps/` or `packages/sparticles/example`.
+The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` holds the real build so a GitHub install can pack those files. `packages/sparticles/dist` and root `README.md` are symlinks. npm pack does not follow the README link, so `prepack` copies the real `README.md` and `src/sparticles.js` into the tarball and `postpack` restores the symlink. An install does not include `apps/` or `packages/sparticles/example`.
 
 ## What stays in the base
 
@@ -69,4 +69,4 @@ A release that only changes `apps/demo` or `packages/sparticles/example/test` is
 - With `spawnFromPoint`, `direction` is ignored. Chaos must wander around the outward heading, which is assigned after `setup`. Capturing velocity inside `setup` pulls the first burst into one teardrop.
 - `align` overrides `rotate` and aims the sprite along `dx`/`dy` plus this frame's drift step. Circles skip that rotation.
 - `yarn test:logic` reads `packages/sparticles/dist/`. A failing import there is a stale build until you have rebuilt. `yarn dev` / `yarn test` also rewrite `dist/` without minifying `sparticles.min.js`; run `yarn build` before publishing.
-- The demo copies `packages/sparticles/dist` into `apps/demo/vendor` at the start of `yarn demo` and `yarn demo:build`. It does not depend on the npm package. `apps/demo/vendor` is generated.
+- The demo copies `dist` into `apps/demo/vendor` at the start of `yarn demo` and `yarn demo:build`. It does not depend on the npm package. `apps/demo/vendor` is generated.

@@ -12,7 +12,7 @@ Commit only when the user asked to commit, or asked to run this skill. Do not up
 ## Workflow
 
 1. Run `git status`, `git diff`, and `git log -8 --format='%s'` in parallel. If nothing is staged, use the unstaged diff.
-2. Reject secrets, tokens, and leftover debug logs. Do not stage `.env`, credentials, `apps/demo/vendor`, `apps/demo/dist`, `node_modules`, `.netlify`, `.claude`, or `.cursor/mcp.json`. Leave `packages/sparticles/dist` unstaged too. Those built files belong in a version bump (`bump-and-commit`, after `yarn build`), not in a normal commit. Root `dist` is a symlink to that folder. If it is dirty, say so and leave it out.
+2. Reject secrets, tokens, and leftover debug logs. Do not stage `.env`, credentials, `apps/demo/vendor`, `apps/demo/dist`, `node_modules`, `.netlify`, `.claude`, or `.cursor/mcp.json`. Leave root `dist` unstaged too. Those built files belong in a version bump (`bump-and-commit`, after `yarn build`), not in a normal commit. `packages/sparticles/dist` is a symlink to that folder. If `dist` is dirty, say so and leave it out.
 3. If unrelated changes are mixed, stage one logical commit and say what was left out.
 4. Demo preset settings, photos, credits, and dock CSS do not get a `CHANGELOG.md` entry. Leave the changelog alone unless the change is a library option or behavior.
 5. Commit with the message format below. If a hook fails, fix it and make a new commit. Do not amend. Then run `git status`.

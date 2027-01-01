@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 
 const demoDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(demoDir, "../..");
-const source = join(root, "packages/sparticles/dist");
+const source = join(root, "dist");
 const dest = join(demoDir, "vendor");
 
 execSync("yarn build", {
@@ -16,4 +16,4 @@ execSync("yarn build", {
 rmSync(dest, { recursive: true, force: true });
 mkdirSync(dest, { recursive: true });
 cpSync(source, dest, { recursive: true });
-console.log("Copied packages/sparticles/dist to apps/demo/vendor");
+console.log("Copied dist to apps/demo/vendor");

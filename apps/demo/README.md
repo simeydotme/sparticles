@@ -2,7 +2,7 @@
 
 The site at [sparticlesjs.dev](https://sparticlesjs.dev). Svelte 5.
 
-It does not install `sparticles` from npm. `dev` and `build` run the library build first (`yarn build` at the repo root) and copy `packages/sparticles/dist` into `vendor/`. The page imports those files.
+It does not install `sparticles` from npm. `dev` and `build` run the library build first (`yarn build` at the repo root) and copy `dist` into `vendor/`. The page imports those files.
 
 ## Develop
 
