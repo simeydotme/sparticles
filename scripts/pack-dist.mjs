@@ -1,23 +1,17 @@
 /**
- * The repo keeps one real copy of each doc in packages/sparticles.
- * Root README.md and USAGE.md are shortcuts to those files, so GitHub and the
- * editor always show the same text. But that would mean the package would ship
- * without the docs, as NPM pack does not follow the symlinks.
+ * The published package needs src/sparticles.js at the root. The real source
+ * lives in packages/sparticles/src. prepack copies that file into src/, and
+ * postpack removes the copy so the repo stays as it was.
  *
- * So prepack runs this script first. It copies the real README, USAGE.md, and
- * src/sparticles.js into the root, and remembers what it replaced. After the
- * tarball is written, postpack puts the shortcuts back and removes the copied
- * source file.
+ * README.md, USAGE.md, PLUGINS.md, and build-a-plugin.md are real files at
+ * the repo root, so pack can include them as they are.
  */
 import {
   cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   readFileSync,
-  readlinkSync,
   rmSync,
-  symlinkSync,
   rmdirSync,
   unlinkSync,
   writeFileSync,
@@ -26,21 +20,8 @@ import { dirname } from "path";
 
 const statePath = ".pack-state.json";
 
-function isSymlink(path) {
-  return existsSync(path) && lstatSync(path).isSymbolicLink();
-}
-
 function materialize() {
-  const state = { links: {}, src: false };
-  for (const name of ["README.md", "USAGE.md"]) {
-    if (!isSymlink(name)) {
-      continue;
-    }
-    const target = readlinkSync(name);
-    state.links[name] = target;
-    rmSync(name, { recursive: true, force: true });
-    cpSync(target, name, { recursive: true });
-  }
+  const state = { src: false };
   const srcFile = "src/sparticles.js";
   if (!existsSync(srcFile)) {
     mkdirSync(dirname(srcFile), { recursive: true });
@@ -55,10 +36,6 @@ function restore() {
     return;
   }
   const state = JSON.parse(readFileSync(statePath, "utf8"));
-  for (const name of Object.keys(state.links)) {
-    rmSync(name, { recursive: true, force: true });
-    symlinkSync(state.links[name], name);
-  }
   if (state.src) {
     rmSync("src/sparticles.js", { force: true });
     try {

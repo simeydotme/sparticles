@@ -17,9 +17,9 @@ Small, fast canvas particles for snow, sparkles, and stars. The base script is w
 
 ## Layout
 
-The library is `packages/sparticles`. The demo site is `apps/demo`. Root `README.md`, `USAGE.md`, and `PLUGINS.md` symlink to the copies in the library folder.
+The library is `packages/sparticles`. The demo site is `apps/demo`. Root `README.md`, `USAGE.md`, `PLUGINS.md`, and `build-a-plugin.md` are the published docs.
 
-The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` holds the real build so a GitHub install can pack those files. `packages/sparticles/dist` and root `README.md` are symlinks. npm pack does not follow the README or USAGE links, so `prepack` copies the real `README.md`, `USAGE.md`, and `src/sparticles.js` into the tarball and `postpack` restores the symlinks. An install does not include `apps/` or `packages/sparticles/example`.
+The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` holds the real build so a GitHub install can pack those files. `packages/sparticles/dist` is a symlink. `prepack` copies `src/sparticles.js` into the tarball and `postpack` removes that copy. An install does not include `apps/` or `packages/sparticles/example`.
 
 ## What stays in the base
 

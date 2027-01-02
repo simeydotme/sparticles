@@ -1,12 +1,15 @@
 {
   "name": "sparticles",
-  "version": "2.5.3",
+  "version": "2.5.4",
   "description": "Lightweight, High Performance Particles in Canvas",
   "main": "dist/sparticles.mjs",
   "files": [
     "dist",
     "src/sparticles.js",
-    "USAGE.md"
+    "README.md",
+    "USAGE.md",
+    "PLUGINS.md",
+    "build-a-plugin.md"
   ],
   "exports": {
     ".": "./dist/sparticles.mjs",

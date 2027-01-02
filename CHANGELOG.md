@@ -1,5 +1,9 @@
 # Change log
 
+## 2.5.4
+
+- `USAGE.md`, `PLUGINS.md`, and `build-a-plugin.md` ship in the package. Those docs, and the README, live at the repo root so GitHub and npm open the real files.
+
 ## 2.5.2
 
 - The published files are rebuilt. Options are unchanged.

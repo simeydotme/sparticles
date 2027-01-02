@@ -4,7 +4,7 @@ Finished items stay listed. The rest is not scheduled.
 
 ## Walk-through: build a plugin (parallax blur)
 
-Done. [Build a plugin](packages/sparticles/build-a-plugin.md) walks through parallax blur from an empty object up to the file that ships.
+Done. [Build a plugin](build-a-plugin.md) walks through parallax blur from an empty object up to the file that ships.
 
 Status: done.
 
