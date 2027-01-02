@@ -1,0 +1,31 @@
+# Attach the vanilla download to a GitHub release.
+# Runs when a release is published from the website or from `gh release create`.
+# Drafts do not trigger this. The workflow file must already be on master.
+
+name: Attach release files
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  attach-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tagged release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Confirm the minified script is in the tag
+        run: |
+          test -f dist/sparticles.min.js
+          grep -q "@version ${{ github.event.release.tag_name }}" dist/sparticles.min.js
+
+      - name: Upload sparticles.min.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/sparticles.min.js --clobber

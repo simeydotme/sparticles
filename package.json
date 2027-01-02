@@ -5,7 +5,8 @@
   "main": "dist/sparticles.mjs",
   "files": [
     "dist",
-    "src/sparticles.js"
+    "src/sparticles.js",
+    "USAGE.md"
   ],
   "exports": {
     ".": "./dist/sparticles.mjs",
@@ -34,6 +35,7 @@
     "demo:build": "yarn --cwd apps/demo install --frozen-lockfile && yarn --cwd apps/demo build",
     "demo:deploy": "yarn --cwd apps/demo deploy",
     "lint": "yarn -s lint-code && yarn -s lint-config",
+    "lint-check": "prettier --check 'packages/sparticles/src/**/*.js' '*.js' 'packages/sparticles/*.js'",
     "lint-code": "echo '\n✨  linting source code...\n' && prettier --write 'packages/sparticles/src/**/*.js'",
     "lint-config": "echo '\n✨  linting config files...\n' && prettier --write '*.js' 'packages/sparticles/*.js' && echo ''",
     "lint-staged": "prettier --write 'packages/sparticles/src/**/*.js' '*.js' 'packages/sparticles/*.js'",

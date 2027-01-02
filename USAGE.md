@@ -1,0 +1,1 @@
+packages/sparticles/USAGE.md

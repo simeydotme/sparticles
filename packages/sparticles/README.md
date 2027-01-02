@@ -20,12 +20,12 @@
 Lightweight, high-performance particles in canvas.  
 For those occasions when you just _gotta_ have sparkles, snow, or stars.
 
-<a href="#vanilla" title="Vanilla JS"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" alt="HTML"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" alt="JavaScript"></a>
-<a href="#jquery" title="jQuery"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jquery/jquery-original.svg" alt="jQuery"></a>
-<a href="#app--bundler" title="npm / bundler"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" alt="Node.js"></a>
-<a href="#framework-usage-svelte-5-react-vue" title="Svelte 5"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/svelte/svelte-original.svg" alt="Svelte"></a>
-<a href="#framework-usage-svelte-5-react-vue" title="React"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React"></a>
-<a href="#framework-usage-svelte-5-react-vue" title="Vue"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg" alt="Vue"></a>
+<a href="USAGE.md#svelte" title="Svelte"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/svelte/svelte-original.svg" alt="Svelte"></a>
+<a href="USAGE.md#vue" title="Vue"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg" alt="Vue"></a>
+<a href="USAGE.md#react" title="React"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React"></a>
+<a href="USAGE.md#vanilla-js" title="Vanilla JS"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" alt="HTML"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" alt="JavaScript"></a>
+<a href="USAGE.md#bundler" title="Bundler"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" alt="Node.js"></a>
+<a href="USAGE.md#jquery" title="jQuery"><img height="32" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jquery/jquery-original.svg" alt="jQuery"></a>
 
 <br>
 <br>
@@ -39,7 +39,8 @@ For those occasions when you just _gotta_ have sparkles, snow, or stars.
 ## Docs
 
 - [installation](#installation)
-- [framework usage (Svelte 5, React, Vue)](#framework-usage-svelte-5-react-vue)
+- [usage](#usage)
+- [framework and environment walkthroughs](USAGE.md)
 - [parameters](#parameters)
 - [options](#options)
 - [motion](#motion)
@@ -57,212 +58,40 @@ For those occasions when you just _gotta_ have sparkles, snow, or stars.
 
 # installation
 
-Depending on how your project looks, 
-- you may want to [include a direct link to the script](#vanilla) and 
-then initialise the sparkles,
-- or you may want
-to [import the module in to your application](#app--bundler) for a more modern approach.
+Depending on how your project looks,
+- you may want to import the module into your application, which is the short path below,
+- or you may want to [include a direct link to the script](USAGE.md#vanilla-js) and then initialise the sparkles.
 
-## vanilla
-
-1. firstly make sure you've downloaded [the latest version of the script](https://github.com/simeydotme/sparticles/releases) 
-to your application directory _(if you are running on a CMS you might also 
-need to upload the file to your server)_. The file you'll want to use is; `dist/sparticles.min.js` 
-to make sure it downloads the fastest for your users.
-
-2. After you've downloaded, or uploaded, the `sparticles.min.js` file to the 
-correct place, you'll then need to include it in your web page;
-
-```html
-<script src="../path/to/sparticles.min.js"></script>
-```
-
-3. And finally, you should then be able to initialise the Sparticles by 
-running this code in your javascript;  
-<sup>_(make sure this code runs _after_ you've included the script above.)_</sup>
-
-```html
-<script>
-  window.onload = function() {
-    let myElement = document.getElementById("myDiv");
-    let mySparticles = new Sparticles(myElement, { count: 100 }, 400);
-  }
-</script>
-```
-
-## jquery
-
-For jQuery sites, you may follow all of the steps above, but replace 
-the third step with something like below;
-
-```html
-<script>
-  let $el = $("#myDiv");
-  let mySparticles = new Sparticles($el[0], { count: 100 }, 400);
-</script>
-```
-
-## app / bundler
-
-If you're running a more modern type of application with something like Svelte or VueJs; 
-
-1. First you will want to install the module with NPM;
+You'll want Sparticles in your normal dependencies, because it runs in the page:
 
 ```bash
-yarn add --dev sparticles
+yarn add sparticles
 # or npm, if you prefer
-npm install --save-dev sparticles
+npm install sparticles
 ```
 
-2. Then import the module in to the app where you want to use it
+Then import the module in the app where you want to use it:
 
 ```js
 import Sparticles from "sparticles";
 ```
 
-3. Attach Sparticles to a DOM node when it's available (see [Framework usage](#framework-usage-svelte-5-react-vue) for Svelte 5, React, and Vue patterns):
+Attach Sparticles to a DOM node when it's available:
 
 ```js
 new Sparticles(node, { count: 100 }, 400);
 ```
 
-# framework usage (Svelte 5, React, Vue)
+The `400` is the canvas width. Height uses that same number unless you pass a fourth argument. Leave both empty if the canvas should fill the node.
 
-Use a **ref** to the container element, create the Sparticles instance when the ref is mounted, and **destroy** it on cleanup so the canvas is removed and listeners are freed.
+If you want the steps for your setup, pick one of these. Each link opens the walkthrough in [USAGE.md](USAGE.md):
 
-## Svelte 5
-
-Bind to the container with `bind:this`, create Sparticles in `onMount`, and destroy in `onDestroy`:
-
-```html
-<script>
-  import { onMount, onDestroy } from "svelte";
-  import Sparticles from "sparticles";
-
-  let container;
-  let sparticles;
-
-  onMount(() => {
-    if (container) {
-      sparticles = new Sparticles(container, { count: 100, color: "gold" });
-    }
-  });
-
-  onDestroy(() => {
-    if (sparticles) {
-      sparticles.destroy();
-    }
-  });
-</script>
-
-<div bind:this={container} class="sparticles-wrap"></div>
-```
-
-Or use an **action** so init and cleanup stay in one place:
-
-```html
-<script>
-  import Sparticles from "sparticles";
-
-  function sparticles(node, options = {}) {
-    const instance = new Sparticles(node, options);
-    return {
-      destroy() {
-        instance.destroy();
-      },
-    };
-  }
-</script>
-
-<div use:sparticles={{ count: 100, color: "gold" }} class="sparticles-wrap"></div>
-```
-
-## React
-
-Use a **ref** for the container and **useEffect** to create on mount and destroy on unmount:
-
-```jsx
-import { useRef, useEffect } from "react";
-import Sparticles from "sparticles";
-
-export function ParticleBackground() {
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const instance = new Sparticles(containerRef.current, { count: 100 });
-    return () => instance.destroy();
-  }, []);
-
-  return <div ref={containerRef} className="sparticles-wrap" />;
-}
-```
-
-If you need to react to option changes, depend on them in the effect and destroy/create on change:
-
-```jsx
-useEffect(() => {
-  if (!containerRef.current) return;
-  const instance = new Sparticles(containerRef.current, options);
-  return () => instance.destroy();
-}, [options.count, options.speed /* etc. */]);
-```
-
-## Vue 3
-
-Use a **ref** for the container, create Sparticles in **onMounted**, and destroy in **onUnmounted**:
-
-```vue
-<script setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import Sparticles from "sparticles";
-
-const container = ref(null);
-let instance = null;
-
-onMounted(() => {
-  if (container.value) {
-    instance = new Sparticles(container.value, { count: 100 });
-  }
-});
-
-onUnmounted(() => {
-  if (instance) {
-    instance.destroy();
-  }
-});
-</script>
-
-<template>
-  <div ref="container" class="sparticles-wrap"></div>
-</template>
-```
-
-With **Options API**, use a container ref and `mounted` / `beforeUnmount`:
-
-```vue
-<script>
-import Sparticles from "sparticles";
-
-export default {
-  data() {
-    return { instance: null };
-  },
-  mounted() {
-    if (this.$refs.container) {
-      this.instance = new Sparticles(this.$refs.container, { count: 100 });
-    }
-  },
-  beforeUnmount() {
-    if (this.instance) this.instance.destroy();
-  },
-};
-</script>
-
-<template>
-  <div ref="container" class="sparticles-wrap"></div>
-</template>
-```
+- <a href="USAGE.md#svelte"><img height="20" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/svelte/svelte-original.svg" alt=""> Svelte</a>
+- <a href="USAGE.md#vue"><img height="20" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg" alt=""> Vue</a>
+- <a href="USAGE.md#react"><img height="20" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt=""> React</a>
+- <a href="USAGE.md#vanilla-js"><img height="20" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" alt=""> Vanilla JS</a>
+- <a href="USAGE.md#bundler"><img height="20" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" alt=""> Bundler</a>
+- <a href="USAGE.md#jquery"><img height="20" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jquery/jquery-original.svg" alt=""> jQuery</a>
 
 ---
 
@@ -273,6 +102,15 @@ by running the `Sparticles()` constructor;
 ```js
 let mySparticles = new Sparticles();
 ```
+
+The same constructor works in every setup. If you want the mount and cleanup steps for yours, those live in [USAGE.md](USAGE.md):
+
+- [Svelte](USAGE.md#svelte)
+- [Vue](USAGE.md#vue)
+- [React](USAGE.md#react)
+- [Vanilla JS](USAGE.md#vanilla-js)
+- [Bundler](USAGE.md#bundler)
+- [jQuery](USAGE.md#jquery)
 
 There are optional [plugins](#plugins) for heavier / non-standard features. Import (or load) the ones you want and register them with `Sparticles.use()` before `new Sparticles`. Skip them and the base constructor above is all you need.
 

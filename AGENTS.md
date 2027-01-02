@@ -10,15 +10,16 @@ Small, fast canvas particles for snow, sparkles, and stars. The base script is w
 - `yarn test` — same server, opens http://localhost:5555/packages/sparticles/example/test/test.html (reduced harness).
 - `yarn test:logic` — pulse envelope, flow-field math, and a headless motion sim (wrap, bounce, align, chaos, pulse, flow). Imports `packages/sparticles/dist/`, so run `yarn build` first. Needs Node 18+.
 - `yarn lint` — prettier on `packages/sparticles/src/**/*.js`, root `*.js`, and `packages/sparticles/*.js`.
+- `yarn lint-check` — same files, `--check` only. CI uses this so a pull request fails when formatting drifts.
 - `yarn demo` — build the library, copy `dist/` into the demo, and serve the site.
 - `yarn demo:build` — production build of `apps/demo`. That build also builds the library first.
 - `yarn demo:deploy` — run `apps/demo`'s `deploy` script. That builds the library, copies it into the demo, builds the site, and uploads a Netlify draft. It does not publish. Publish the draft from the Netlify admin.
 
 ## Layout
 
-The library is `packages/sparticles`. The demo site is `apps/demo`. Root `README.md` and `PLUGINS.md` symlink to the copies in the library folder.
+The library is `packages/sparticles`. The demo site is `apps/demo`. Root `README.md`, `USAGE.md`, and `PLUGINS.md` symlink to the copies in the library folder.
 
-The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` holds the real build so a GitHub install can pack those files. `packages/sparticles/dist` and root `README.md` are symlinks. npm pack does not follow the README link, so `prepack` copies the real `README.md` and `src/sparticles.js` into the tarball and `postpack` restores the symlink. An install does not include `apps/` or `packages/sparticles/example`.
+The root `package.json` is the published `sparticles` package. `main` and `exports` stay on `dist/`. Root `dist` holds the real build so a GitHub install can pack those files. `packages/sparticles/dist` and root `README.md` are symlinks. npm pack does not follow the README or USAGE links, so `prepack` copies the real `README.md`, `USAGE.md`, and `src/sparticles.js` into the tarball and `postpack` restores the symlinks. An install does not include `apps/` or `packages/sparticles/example`.
 
 ## What stays in the base
 

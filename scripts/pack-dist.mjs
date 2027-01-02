@@ -1,8 +1,13 @@
 /**
- * Root `dist` is the real build. `README.md` stays a symlink into
- * packages/sparticles, and npm pack skips that link, so a publish would omit
- * the readme. prepack copies the real README and `src/sparticles.js` into the
- * places the package has always published. postpack puts the symlink back.
+ * The repo keeps one real copy of each doc in packages/sparticles.
+ * Root README.md and USAGE.md are shortcuts to those files, so GitHub and the
+ * editor always show the same text. But that would mean the package would ship
+ * without the docs, as NPM pack does not follow the symlinks.
+ *
+ * So prepack runs this script first. It copies the real README, USAGE.md, and
+ * src/sparticles.js into the root, and remembers what it replaced. After the
+ * tarball is written, postpack puts the shortcuts back and removes the copied
+ * source file.
  */
 import {
   cpSync,
@@ -27,7 +32,7 @@ function isSymlink(path) {
 
 function materialize() {
   const state = { links: {}, src: false };
-  for (const name of ["README.md"]) {
+  for (const name of ["README.md", "USAGE.md"]) {
     if (!isSymlink(name)) {
       continue;
     }
